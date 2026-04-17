@@ -11,9 +11,21 @@ import (
 	"time"
 
 	"go.uber.org/zap"
+	"golang.org/x/sync/errgroup"
 
 	statuspulse "github.com/maxence-charriere/status-pulse"
+	"github.com/maxence-charriere/status-pulse/internal/application"
+
 	spahttp "github.com/maxence-charriere/status-pulse/internal/adapter/http"
+	"github.com/maxence-charriere/status-pulse/internal/adapter/http/handler"
+	"github.com/maxence-charriere/status-pulse/internal/adapter/http/middleware"
+
+	"github.com/maxence-charriere/status-pulse/internal/infrastructure/config"
+	"github.com/maxence-charriere/status-pulse/internal/infrastructure/healthcheck"
+	"github.com/maxence-charriere/status-pulse/internal/infrastructure/notification"
+	"github.com/maxence-charriere/status-pulse/internal/infrastructure/postgres"
+	tlscheck "github.com/maxence-charriere/status-pulse/internal/infrastructure/tls"
+	"github.com/maxence-charriere/status-pulse/internal/infrastructure/worker"
 )
 
 func main() {
@@ -24,50 +36,130 @@ func main() {
 	}
 	defer logger.Sync()
 
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
+	// Load config.
+	cfg, err := config.Load()
+	if err != nil {
+		logger.Fatal("failed to load config", zap.Error(err))
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		fmt.Fprint(w, "ok")
+	// Run migrations.
+	if err := postgres.RunMigrations(cfg.DatabaseURL); err != nil {
+		logger.Fatal("failed to run migrations", zap.Error(err))
+	}
+	logger.Info("migrations completed")
+
+	// Database pool.
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL)
+	if err != nil {
+		logger.Fatal("failed to create database pool", zap.Error(err))
+	}
+	defer pool.Close()
+
+	// Repositories.
+	domainRepo := postgres.NewDomainRepository(pool)
+	certCheckRepo := postgres.NewDomainCertCheckRepository(pool)
+	certNotifRepo := postgres.NewDomainCertNotificationRepository(pool)
+	serviceRepo := postgres.NewServiceRepository(pool)
+	hcRepo := postgres.NewHealthCheckRepository(pool)
+	incidentRepo := postgres.NewIncidentRepository(pool)
+	incidentUpdateRepo := postgres.NewIncidentUpdateRepository(pool)
+	subRepo := postgres.NewNotificationSubscriptionRepository(pool)
+	auditRepo := postgres.NewAuditLogRepository(pool)
+
+	// Infrastructure adapters.
+	notifier := notification.NewLogNotifier(logger)
+	certChecker := tlscheck.NewChecker(10 * time.Second)
+	httpClient := &http.Client{Timeout: 10 * time.Second}
+	hcChecker := healthcheck.NewChecker(httpClient)
+
+	// Use cases.
+	domainUC := application.NewDomainUseCase(domainRepo, certCheckRepo, auditRepo, logger)
+	serviceUC := application.NewServiceUseCase(serviceRepo, domainRepo, hcRepo, auditRepo, logger)
+	hcUC := application.NewHealthCheckUseCase(hcChecker, hcRepo, logger)
+	certUC := application.NewCertCheckUseCase(certChecker, certCheckRepo, certNotifRepo, notifier, logger)
+	incidentUC := application.NewIncidentUseCase(incidentRepo, incidentUpdateRepo, subRepo, notifier, logger)
+	subUC := application.NewSubscriptionUseCase(subRepo)
+	importUC := application.NewImportUseCase(serviceUC, domainRepo, auditRepo, logger)
+	auditUC := application.NewAuditUseCase(auditRepo)
+
+	// HTTP handlers.
+	authCfg := middleware.AuthConfig{
+		JWTSecret:     cfg.JWTSecret,
+		AllowedEmails: cfg.AllowedEmails,
+		AdminEmails:   cfg.AdminEmails,
+	}
+
+	redirectURL := fmt.Sprintf("http://localhost:%s/api/auth/google/callback", cfg.Port)
+	authHandler := handler.NewAuthHandler(
+		cfg.GoogleClientID, cfg.GoogleClientSecret, redirectURL,
+		cfg.JWTSecret, cfg.AdminEmails, cfg.AllowedEmails, logger,
+	)
+
+	apiRouter := spahttp.NewRouter(spahttp.RouterDeps{
+		DomainHandler:       handler.NewDomainHandler(domainUC, logger),
+		ServiceHandler:      handler.NewServiceHandler(serviceUC, logger),
+		IncidentHandler:     handler.NewIncidentHandler(incidentUC, logger),
+		SubscriptionHandler: handler.NewSubscriptionHandler(subUC, logger),
+		ImportHandler:       handler.NewImportHandler(importUC, logger),
+		AuditHandler:        handler.NewAuditHandler(auditUC, logger),
+		AuthHandler:         authHandler,
+		AuthConfig:          authCfg,
 	})
 
-	// Serve embedded SPA frontend
+	// Serve embedded SPA frontend (fallback for non-API routes).
 	webFS, err := fs.Sub(statuspulse.WebAssets, "web/dist")
 	if err != nil {
 		logger.Fatal("failed to create sub filesystem for web assets", zap.Error(err))
 	}
+
+	mux := http.NewServeMux()
+	mux.Handle("/api/", apiRouter)
+	mux.Handle("/healthz", apiRouter)
 	mux.Handle("/", spahttp.NewSPAHandler(webFS))
 
 	srv := &http.Server{
-		Addr:         ":" + port,
+		Addr:         ":" + cfg.Port,
 		Handler:      mux,
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  60 * time.Second,
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
+	// Background workers.
+	hcScheduler := worker.NewHealthCheckScheduler(serviceRepo, hcUC, logger, 10)
+	certScheduler := worker.NewCertCheckScheduler(domainRepo, certUC, logger, 6*time.Hour)
+	retentionJob := worker.NewDataRetentionJob(hcRepo, cfg.DataRetentionDays, logger)
 
-	go func() {
-		logger.Info("server starting", zap.String("port", port))
+	g, gCtx := errgroup.WithContext(ctx)
+
+	// Start HTTP server.
+	g.Go(func() error {
+		logger.Info("server starting", zap.String("port", cfg.Port))
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			logger.Fatal("server failed to start", zap.Error(err))
+			return fmt.Errorf("server: %w", err)
 		}
-	}()
+		return nil
+	})
 
-	<-ctx.Done()
-	logger.Info("shutting down server")
+	// Graceful shutdown.
+	g.Go(func() error {
+		<-gCtx.Done()
+		logger.Info("shutting down server")
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		return srv.Shutdown(shutdownCtx)
+	})
 
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	// Background workers.
+	g.Go(func() error { return hcScheduler.Start(gCtx) })
+	g.Go(func() error { return certScheduler.Start(gCtx) })
+	g.Go(func() error { return retentionJob.Start(gCtx) })
 
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		logger.Fatal("server forced to shutdown", zap.Error(err))
+	if err := g.Wait(); err != nil && err != context.Canceled {
+		logger.Error("shutdown error", zap.Error(err))
 	}
 
 	logger.Info("server stopped")
