@@ -3,12 +3,16 @@ package main
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
+
+	statuspulse "github.com/maxence-charriere/status-pulse"
+	spahttp "github.com/maxence-charriere/status-pulse/internal/adapter/http"
 )
 
 func main() {
@@ -27,6 +31,14 @@ func main() {
 		w.WriteHeader(http.StatusOK)
 		fmt.Fprint(w, "ok")
 	})
+
+	// Serve embedded SPA frontend
+	webFS, err := fs.Sub(statuspulse.WebAssets, "web/dist")
+	if err != nil {
+		slog.Error("failed to create sub filesystem for web assets", "error", err)
+		os.Exit(1)
+	}
+	mux.Handle("/", spahttp.NewSPAHandler(webFS))
 
 	srv := &http.Server{
 		Addr:         ":" + port,
