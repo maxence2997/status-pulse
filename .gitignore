@@ -1,5 +1,5 @@
 # Binaries
-statuspulse
+/statuspulse
 *.exe
 
 # Go
