@@ -1,33 +1,37 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Layout } from './components/Layout'
-
-function DomainStatusPage() {
-  return (
-    <div>
-      <h1 className="text-2xl font-semibold mb-4">Domain Status</h1>
-      <p className="text-text-secondary">Domain certificate monitoring overview.</p>
-    </div>
-  )
-}
-
-function ServiceStatusPage() {
-  return (
-    <div>
-      <h1 className="text-2xl font-semibold mb-4">Service Status</h1>
-      <p className="text-text-secondary">Service health check overview.</p>
-    </div>
-  )
-}
+import { AuthContext, useAuthProvider } from './hooks/useAuth'
+import { ServiceStatusPage } from './pages/ServiceStatusPage'
+import { ServiceDetailPage } from './pages/ServiceDetailPage'
+import { DomainStatusPage } from './pages/DomainStatusPage'
+import { DomainManagePage } from './pages/admin/DomainManagePage'
+import { ServiceManagePage } from './pages/admin/ServiceManagePage'
+import { IncidentManagePage } from './pages/admin/IncidentManagePage'
+import { SubscriptionPage } from './pages/admin/SubscriptionPage'
+import { ImportPage } from './pages/admin/ImportPage'
 
 export default function App() {
+  const auth = useAuthProvider()
+
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route path="/" element={<ServiceStatusPage />} />
-          <Route path="/domains" element={<DomainStatusPage />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <AuthContext.Provider value={auth}>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            {/* Public pages */}
+            <Route path="/" element={<ServiceStatusPage />} />
+            <Route path="/services/:id" element={<ServiceDetailPage />} />
+            <Route path="/domains" element={<DomainStatusPage />} />
+
+            {/* Authenticated pages */}
+            <Route path="/admin/domains" element={<DomainManagePage />} />
+            <Route path="/admin/services" element={<ServiceManagePage />} />
+            <Route path="/admin/incidents" element={<IncidentManagePage />} />
+            <Route path="/admin/subscriptions" element={<SubscriptionPage />} />
+            <Route path="/admin/import" element={<ImportPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthContext.Provider>
   )
 }
