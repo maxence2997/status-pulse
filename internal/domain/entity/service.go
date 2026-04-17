@@ -1,0 +1,70 @@
+package entity
+
+import (
+	"encoding/json"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+type ServiceStatus string
+
+const (
+	StatusHealthy    ServiceStatus = "healthy"
+	StatusDegraded   ServiceStatus = "degraded"
+	StatusUnhealthy  ServiceStatus = "unhealthy"
+	StatusNeedVerify ServiceStatus = "need_verify"
+)
+
+type Service struct {
+	ID                  uuid.UUID
+	Name                string
+	Category            string
+	Domain              string
+	PollIntervalMinutes int
+	NotifyEmails        []string
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+}
+
+type HealthCheck struct {
+	ID               uuid.UUID
+	ServiceID        uuid.UUID
+	BasicStatus      int    // HTTP status code from /health
+	DeepStatus       string // healthy, degraded, unhealthy (from /health/pulse)
+	ReportedStatus   string // status as reported by service
+	EffectiveStatus  ServiceStatus
+	NeedVerify       bool
+	NeedVerifyReason string
+	RawResponse      json.RawMessage
+	CheckedAt        time.Time
+}
+
+// DeepHealthResponse is the expected JSON structure from /health/pulse.
+type DeepHealthResponse struct {
+	Service      string            `json:"service"`
+	Version      string            `json:"version"`
+	Status       string            `json:"status"`
+	Dependencies []DependencyStatus `json:"dependencies"`
+	APIMetrics   *APIMetrics       `json:"api_metrics,omitempty"`
+}
+
+type DependencyStatus struct {
+	Name    string `json:"name"`
+	Type    string `json:"type"`
+	Status  string `json:"status"`
+	Message string `json:"message,omitempty"`
+}
+
+type APIMetrics struct {
+	Period    string           `json:"period"`
+	Endpoints []EndpointMetric `json:"endpoints"`
+}
+
+type EndpointMetric struct {
+	Path      string `json:"path"`
+	Total     int    `json:"total"`
+	Status2xx int    `json:"status_2xx"`
+	Status4xx int    `json:"status_4xx"`
+	Status5xx int    `json:"status_5xx"`
+}
