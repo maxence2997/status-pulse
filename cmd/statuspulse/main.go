@@ -4,22 +4,25 @@ import (
 	"context"
 	"fmt"
 	"io/fs"
-	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	"go.uber.org/zap"
+
 	statuspulse "github.com/maxence-charriere/status-pulse"
 	spahttp "github.com/maxence-charriere/status-pulse/internal/adapter/http"
 )
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level: slog.LevelInfo,
-	}))
-	slog.SetDefault(logger)
+	logger, err := zap.NewProduction()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "failed to initialize logger: %v\n", err)
+		os.Exit(1)
+	}
+	defer logger.Sync()
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -35,8 +38,7 @@ func main() {
 	// Serve embedded SPA frontend
 	webFS, err := fs.Sub(statuspulse.WebAssets, "web/dist")
 	if err != nil {
-		slog.Error("failed to create sub filesystem for web assets", "error", err)
-		os.Exit(1)
+		logger.Fatal("failed to create sub filesystem for web assets", zap.Error(err))
 	}
 	mux.Handle("/", spahttp.NewSPAHandler(webFS))
 
@@ -52,23 +54,21 @@ func main() {
 	defer stop()
 
 	go func() {
-		slog.Info("server starting", "port", port)
+		logger.Info("server starting", zap.String("port", port))
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			slog.Error("server failed to start", "error", err)
-			os.Exit(1)
+			logger.Fatal("server failed to start", zap.Error(err))
 		}
 	}()
 
 	<-ctx.Done()
-	slog.Info("shutting down server")
+	logger.Info("shutting down server")
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		slog.Error("server forced to shutdown", "error", err)
-		os.Exit(1)
+		logger.Fatal("server forced to shutdown", zap.Error(err))
 	}
 
-	slog.Info("server stopped")
+	logger.Info("server stopped")
 }
