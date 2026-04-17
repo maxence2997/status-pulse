@@ -1,0 +1,10 @@
+DROP TABLE IF EXISTS audit_logs;
+DROP TABLE IF EXISTS notification_subscriptions;
+DROP TABLE IF EXISTS incident_updates;
+DROP TABLE IF EXISTS incident_services;
+DROP TABLE IF EXISTS incidents;
+DROP TABLE IF EXISTS health_checks;
+DROP TABLE IF EXISTS services;
+DROP TABLE IF EXISTS domain_cert_notifications;
+DROP TABLE IF EXISTS domain_cert_checks;
+DROP TABLE IF EXISTS domains;
