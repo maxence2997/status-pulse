@@ -1,0 +1,33 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { Layout } from './components/Layout'
+import { AuthContext, useAuthProvider } from './hooks/useAuth'
+import { ServiceStatusPage } from './pages/ServiceStatusPage'
+import { DomainStatusPage } from './pages/DomainStatusPage'
+import { DomainManagePage } from './pages/admin/DomainManagePage'
+import { ServiceManagePage } from './pages/admin/ServiceManagePage'
+import { IncidentManagePage } from './pages/admin/IncidentManagePage'
+import { ImportPage } from './pages/admin/ImportPage'
+
+export default function App() {
+  const auth = useAuthProvider()
+
+  return (
+    <AuthContext.Provider value={auth}>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            {/* Public pages */}
+            <Route path="/" element={<ServiceStatusPage />} />
+            <Route path="/domains" element={<DomainStatusPage />} />
+
+            {/* Admin pages */}
+            <Route path="/admin/domains" element={<DomainManagePage />} />
+            <Route path="/admin/services" element={<ServiceManagePage />} />
+            <Route path="/admin/incidents" element={<IncidentManagePage />} />
+            <Route path="/admin/import" element={<ImportPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthContext.Provider>
+  )
+}
