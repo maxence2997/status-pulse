@@ -15,18 +15,22 @@ func TestDetermineCertStatus(t *testing.T) {
 		expiresAt time.Time
 		want      entity.CertStatus
 	}{
-		// A1: expired certificate
+		// A1: expired
 		{"expired_yesterday", now.Add(-24 * time.Hour), entity.CertStatusExpired},
 		{"expired_just_now", now.Add(-1 * time.Minute), entity.CertStatusExpired},
 
-		// B1: expiring soon (within 30 days)
-		{"expires_in_3_days", now.Add(3 * 24 * time.Hour), entity.CertStatusExpiringSoon},
-		{"expires_in_7_days", now.Add(7 * 24 * time.Hour), entity.CertStatusExpiringSoon},
+		// B1: critical (≤7 days)
+		{"expires_in_1_day", now.Add(1 * 24 * time.Hour), entity.CertStatusCritical},
+		{"expires_in_3_days", now.Add(3 * 24 * time.Hour), entity.CertStatusCritical},
+		{"expires_in_7_days", now.Add(7 * 24 * time.Hour), entity.CertStatusCritical},
+
+		// C1: expiring soon (8-30 days)
+		{"expires_in_8_days", now.Add(8 * 24 * time.Hour), entity.CertStatusExpiringSoon},
 		{"expires_in_14_days", now.Add(14 * 24 * time.Hour), entity.CertStatusExpiringSoon},
 		{"expires_in_29_days", now.Add(29 * 24 * time.Hour), entity.CertStatusExpiringSoon},
 		{"expires_in_30_days", now.Add(30 * 24 * time.Hour), entity.CertStatusExpiringSoon},
 
-		// C1: normal (more than 30 days)
+		// D1: normal (>30 days)
 		{"expires_in_31_days", now.Add(31 * 24 * time.Hour), entity.CertStatusNormal},
 		{"expires_in_90_days", now.Add(90 * 24 * time.Hour), entity.CertStatusNormal},
 	}

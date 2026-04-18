@@ -175,6 +175,9 @@ func main() {
 		if days <= 30 {
 			status = entity.CertStatusExpiringSoon
 		}
+		if days <= 7 {
+			status = entity.CertStatusCritical
+		}
 		if days <= 0 {
 			status = entity.CertStatusExpired
 		}

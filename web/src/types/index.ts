@@ -10,7 +10,7 @@ export interface DomainCertCheck {
   ID: string
   DomainID: string
   ExpiresAt: string | null
-  Status: 'normal' | 'expiring_soon' | 'expired' | 'error'
+  Status: 'normal' | 'expiring_soon' | 'critical' | 'expired' | 'error'
   ErrorMsg: string
   CheckedAt: string
 }

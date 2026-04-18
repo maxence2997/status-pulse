@@ -21,7 +21,8 @@ export function CertStatusBadge({ status }: { status: string }) {
   const configs: Record<string, { label: string; className: string }> = {
     normal: { label: 'Valid', className: 'bg-status-healthy/15 text-green-700 border-status-healthy/30' },
     expiring_soon: { label: 'Expiring Soon', className: 'bg-status-need-verify/15 text-yellow-700 border-status-need-verify/30' },
-    expired: { label: 'Expired', className: 'bg-status-unhealthy/15 text-red-700 border-status-unhealthy/30' },
+    critical: { label: 'Critical', className: 'bg-status-unhealthy/15 text-red-700 border-status-unhealthy/30' },
+    expired: { label: 'Expired', className: 'bg-red-200 text-red-900 border-red-400' },
     error: { label: 'Error', className: 'bg-gray-100 text-gray-600 border-gray-200' },
   }
   const config = configs[status] ?? configs.error

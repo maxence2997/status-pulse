@@ -17,16 +17,14 @@ func DetermineCertStatus(expiresAt time.Time, now time.Time) entity.CertStatus {
 		return entity.CertStatusExpired
 	}
 
-	daysRemaining := int(time.Until(expiresAt).Hours() / 24)
-	if now.Before(expiresAt) {
-		daysRemaining = int(expiresAt.Sub(now).Hours() / 24)
-	}
+	daysRemaining := int(expiresAt.Sub(now).Hours() / 24)
 
-	// Expiring soon if within the largest threshold window.
-	if daysRemaining <= ReminderThresholds[0] {
+	if daysRemaining <= 7 {
+		return entity.CertStatusCritical
+	}
+	if daysRemaining <= 30 {
 		return entity.CertStatusExpiringSoon
 	}
-
 	return entity.CertStatusNormal
 }
 

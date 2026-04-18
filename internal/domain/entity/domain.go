@@ -17,10 +17,11 @@ type Domain struct {
 type CertStatus string
 
 const (
-	CertStatusNormal      CertStatus = "normal"
-	CertStatusExpiringSoon CertStatus = "expiring_soon"
-	CertStatusExpired     CertStatus = "expired"
-	CertStatusError       CertStatus = "error"
+	CertStatusNormal      CertStatus = "normal"        // >30 days
+	CertStatusExpiringSoon CertStatus = "expiring_soon" // 8-30 days
+	CertStatusCritical    CertStatus = "critical"       // ≤7 days
+	CertStatusExpired     CertStatus = "expired"        // past expiry
+	CertStatusError       CertStatus = "error"          // check failed
 )
 
 type DomainCertCheck struct {
