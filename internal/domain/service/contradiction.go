@@ -75,7 +75,7 @@ func DetectContradiction(basicStatusCode int, resp *entity.DeepHealthResponse) C
 		return ContradictionResult{
 			EffectiveStatus:  entity.StatusNeedVerify,
 			NeedVerify:       true,
-			NeedVerifyReason: strings.Join(reasons, "; "),
+			NeedVerifyReason: fmt.Sprintf("service reports %q, but %s", reportedStatus, strings.Join(reasons, "; ")),
 		}
 	}
 

@@ -71,7 +71,7 @@ func TestDetectContradiction(t *testing.T) {
 			},
 			wantStatus:       entity.StatusNeedVerify,
 			wantNeedVerify:   true,
-			wantReasonSubstr: "5XX ratio 15%",
+			wantReasonSubstr: `service reports "healthy", but 5XX ratio 15%`,
 		},
 
 		// C2: 5XX exactly at threshold — no flag (must exceed)
@@ -119,7 +119,7 @@ func TestDetectContradiction(t *testing.T) {
 			},
 			wantStatus:       entity.StatusNeedVerify,
 			wantNeedVerify:   true,
-			wantReasonSubstr: `dependency "redis" is unhealthy`,
+			wantReasonSubstr: `service reports "healthy", but dependency "redis" is unhealthy`,
 		},
 
 		// D2: dependency degraded but overall healthy — no flag

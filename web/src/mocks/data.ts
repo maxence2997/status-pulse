@@ -48,7 +48,7 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
         { path: 'DELETE /api/orders/:id', total: 45, status_2xx: 44, status_4xx: 1, status_5xx: 0 },
       ],
     },
-    needVerifyReason: '5XX ratio 12% on POST /api/orders exceeds 10% threshold',
+    needVerifyReason: 'service reports "healthy", but 5XX ratio 12% on POST /api/orders exceeds 10% threshold',
   },
   'svc-2': {
     version: '3.2.1',
@@ -69,7 +69,7 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
         { path: 'GET /api/v2/payment-methods', total: 1100, status_2xx: 1098, status_4xx: 2, status_5xx: 0 },
       ],
     },
-    needVerifyReason: '5XX ratio 13% on POST /api/payments exceeds 10% threshold; dependency "stripe-api" is degraded',
+    needVerifyReason: 'service reports "healthy", but 5XX ratio 13% on POST /api/payments exceeds 10% threshold; dependency "stripe-api" is degraded',
   },
   'svc-3': {
     version: '1.8.0',
@@ -109,7 +109,7 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
         { path: 'GET /api/v2/notifications/templates', total: 90, status_2xx: 90, status_4xx: 0, status_5xx: 0 },
       ],
     },
-    needVerifyReason: '5XX ratio on POST /api/notifications/send marginal at boundary',
+    needVerifyReason: 'service reports "healthy", but 5XX ratio on POST /api/notifications/send marginal at boundary',
   },
   'svc-5': {
     version: '2.0.5',
@@ -221,7 +221,7 @@ function generateChecks(serviceId: string, count: number, profile: ServiceStatus
       ReportedStatus: status,
       EffectiveStatus: status,
       NeedVerify: status === 'need_verify',
-      NeedVerifyReason: status === 'need_verify' ? (cfg?.needVerifyReason ?? '5XX ratio exceeds threshold') : '',
+      NeedVerifyReason: status === 'need_verify' ? (cfg?.needVerifyReason ?? 'service reports "healthy", but 5XX ratio exceeds threshold') : '',
       ResponseTimeMs: status === 'unhealthy' ? 0 : Math.floor(50 + Math.random() * 350 + (status === 'degraded' ? 800 : 0)),
       RawResponse: {
         service: serviceId,
