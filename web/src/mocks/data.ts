@@ -304,10 +304,10 @@ export const mockCertChecks: Record<string, DomainCertCheck[]> = {
   'dom-3': [{ ID: id(), DomainID: 'dom-3', ExpiresAt: future(20), Status: 'expiring_soon', ErrorMsg: '', CheckedAt: ago(360) }],
   'dom-4': [{ ID: id(), DomainID: 'dom-4', ExpiresAt: future(10), Status: 'expiring_soon', ErrorMsg: '', CheckedAt: ago(360) }],
   'dom-5': [{ ID: id(), DomainID: 'dom-5', ExpiresAt: future(15), Status: 'expiring_soon', ErrorMsg: '', CheckedAt: ago(360) }],
-  'dom-6': [{ ID: id(), DomainID: 'dom-6', ExpiresAt: future(90), Status: 'normal', ErrorMsg: '', CheckedAt: ago(360) }],
+  'dom-6': [{ ID: id(), DomainID: 'dom-6', ExpiresAt: future(-5), Status: 'expired', ErrorMsg: '', CheckedAt: ago(360) }],
   'dom-7': [{ ID: id(), DomainID: 'dom-7', ExpiresAt: future(3), Status: 'critical', ErrorMsg: '', CheckedAt: ago(360) }],
   'dom-8': [{ ID: id(), DomainID: 'dom-8', ExpiresAt: future(45), Status: 'normal', ErrorMsg: '', CheckedAt: ago(360) }],
-  'dom-9': [{ ID: id(), DomainID: 'dom-9', ExpiresAt: future(2), Status: 'critical', ErrorMsg: '', CheckedAt: ago(360) }],
+  'dom-9': [{ ID: id(), DomainID: 'dom-9', ExpiresAt: null, Status: 'error', ErrorMsg: 'TLS dial staging.example.com: dial tcp: lookup staging.example.com: no such host', CheckedAt: ago(360) }],
 }
 
 export const mockCertDetail: CertDetail = {

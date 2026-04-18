@@ -130,15 +130,17 @@ function DomainRow({ domain, expanded, onToggle, isLast }: {
           {check && (
             <span className="text-sm text-text-muted">
               {check.ExpiresAt
-                ? `Expires ${new Date(check.ExpiresAt).toLocaleDateString()}`
+                ? daysRemaining !== null && daysRemaining < 0
+                  ? `Expired ${new Date(check.ExpiresAt).toLocaleDateString()}`
+                  : `Expires ${new Date(check.ExpiresAt).toLocaleDateString()}`
                 : check.ErrorMsg || 'Unknown'}
             </span>
           )}
         </div>
         <div className="flex items-center gap-3">
           {daysRemaining !== null && (
-            <span className={`text-sm font-medium ${daysRemaining <= 7 ? 'text-red-600' : daysRemaining <= 30 ? 'text-yellow-600' : 'text-green-600'}`}>
-              {daysRemaining}d
+            <span className={`text-sm font-medium ${daysRemaining <= 0 ? 'text-red-700' : daysRemaining <= 7 ? 'text-red-600' : daysRemaining <= 30 ? 'text-yellow-600' : 'text-green-600'}`}>
+              {daysRemaining <= 0 ? `${Math.abs(daysRemaining)}d ago` : `${daysRemaining}d`}
             </span>
           )}
           {check && <CertStatusBadge status={check.Status} />}
