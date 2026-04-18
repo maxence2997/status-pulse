@@ -250,15 +250,15 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
               <AttentionBanner reason={latest.NeedVerifyReason} />
             )}
 
-            {/* Dependencies + API Metrics side by side */}
-            <div className="grid grid-cols-2 gap-4">
+            {/* Dependencies + API Metrics stacked */}
+            <div>
               {/* Dependencies */}
               {deepResponse?.dependencies && deepResponse.dependencies.length > 0 && (
-                <div>
-                  <span className="text-text-muted text-xs block mb-2">Dependencies</span>
-                  <div className="space-y-1">
+                <>
+                  <span className="text-text-muted text-xs block mb-1.5">Dependencies</span>
+                  <div className="bg-bg-card rounded border border-border-subtle divide-y divide-border-subtle overflow-hidden">
                     {deepResponse.dependencies.map((dep: any) => (
-                      <div key={dep.name} className="flex items-center justify-between text-sm bg-bg-card rounded px-3 py-1.5 border border-border-subtle">
+                      <div key={dep.name} className="flex items-center justify-between text-sm px-3 py-1.5">
                         <span>
                           <span className="font-medium">{dep.name}</span>
                           <span className="text-text-muted text-xs ml-1.5">{dep.type}</span>
@@ -267,45 +267,36 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
                       </div>
                     ))}
                   </div>
-                </div>
+                </>
               )}
 
               {/* API Metrics */}
               {deepResponse?.api_metrics?.endpoints && deepResponse.api_metrics.endpoints.length > 0 && (
-                <div>
-                  <span className="text-text-muted text-xs block mb-2">
+                <>
+                  <span className="text-text-muted text-xs block mb-1.5 mt-3">
                     API Metrics
                     {deepResponse.api_metrics.since && deepResponse.api_metrics.until && (
                       <span className="ml-1">({formatTimeRange(deepResponse.api_metrics.since, deepResponse.api_metrics.until)})</span>
                     )}
                   </span>
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="text-text-muted">
-                        <th className="text-left py-1 font-normal">Endpoint</th>
-                        <th className="text-right py-1 font-normal">2xx</th>
-                        <th className="text-right py-1 font-normal">4xx*</th>
-                        <th className="text-right py-1 font-normal">5xx</th>
-                        <th className="text-right py-1 font-normal">Rate</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {deepResponse.api_metrics.endpoints.map((ep: any) => {
-                        const rate = ep.total > 0 ? (((ep.total - ep.status_5xx) / ep.total) * 100).toFixed(1) : '—'
-                        return (
-                          <tr key={ep.path} className="border-t border-border-subtle">
-                            <td className="py-1 font-mono">{ep.path}</td>
-                            <td className="py-1 text-right text-green-600">{ep.status_2xx}</td>
-                            <td className="py-1 text-right text-yellow-600">{ep.status_4xx}</td>
-                            <td className="py-1 text-right text-red-600">{ep.status_5xx}</td>
-                            <td className="py-1 text-right font-medium">{rate}%</td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
+                  <div className="bg-bg-card rounded border border-border-subtle divide-y divide-border-subtle overflow-hidden">
+                    {deepResponse.api_metrics.endpoints.map((ep: any) => {
+                      const rate = ep.total > 0 ? (((ep.total - ep.status_5xx) / ep.total) * 100).toFixed(1) : '—'
+                      return (
+                        <div key={ep.path} className="flex items-center justify-between text-xs px-3 py-1.5">
+                          <span className="font-mono">{ep.path}</span>
+                          <span className="flex items-center gap-3">
+                            <span className="text-green-600">{ep.status_2xx}</span>
+                            <span className="text-yellow-600">{ep.status_4xx}*</span>
+                            <span className="text-red-600">{ep.status_5xx}</span>
+                            <span className="font-medium w-12 text-right">{rate}%</span>
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
                   <p className="text-[10px] text-text-muted mt-1">*4xx not counted as failures in success rate</p>
-                </div>
+                </>
               )}
             </div>
 
