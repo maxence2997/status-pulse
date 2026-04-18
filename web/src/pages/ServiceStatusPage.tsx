@@ -3,7 +3,6 @@ import { api } from '../api/client'
 import { useAuth } from '../hooks/useAuth'
 import { StatusBadge } from '../components/StatusBadge'
 import { HealthTimeline } from '../components/HealthTimeline'
-import { Pagination } from '../components/Pagination'
 import type { Service, HealthCheck, Incident, PaginatedResponse, ServiceStatus, NotificationSubscription } from '../types'
 
 function formatTimeRange(since: string, until: string): string {
@@ -25,9 +24,6 @@ export function ServiceStatusPage() {
   const [services, setServices] = useState<ServiceWithHealth[]>([])
   const [incidents, setIncidents] = useState<Incident[]>([])
   const [subscriptions, setSubscriptions] = useState<NotificationSubscription[]>([])
-  const [total, setTotal] = useState(0)
-  const [limit, setLimit] = useState(10)
-  const [offset, setOffset] = useState(0)
   const [loading, setLoading] = useState(true)
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
@@ -41,10 +37,9 @@ export function ServiceStatusPage() {
   useEffect(() => {
     setLoading(true)
     Promise.all([
-      api.get<PaginatedResponse<Service>>(`/services?limit=${limit}&offset=${offset}`),
+      api.get<PaginatedResponse<Service>>('/services?limit=1000'),
       api.get<Incident[]>('/incidents'),
     ]).then(async ([svcRes, incRes]) => {
-      setTotal(svcRes.total)
       setIncidents(incRes ?? [])
 
       const withHealth = await Promise.all(
@@ -67,7 +62,7 @@ export function ServiceStatusPage() {
       )
       setServices(withHealth)
     }).catch(console.error).finally(() => setLoading(false))
-  }, [limit, offset])
+  }, [])
 
   useEffect(() => {
     loadSubscriptions()
@@ -151,13 +146,6 @@ export function ServiceStatusPage() {
         ))
       )}
 
-      <Pagination
-        total={total}
-        limit={limit}
-        offset={offset}
-        onPageChange={setOffset}
-        onLimitChange={(l) => { setLimit(l); setOffset(0) }}
-      />
     </div>
   )
 }
