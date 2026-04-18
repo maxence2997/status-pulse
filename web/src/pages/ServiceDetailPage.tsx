@@ -102,7 +102,7 @@ export function ServiceDetailPage() {
                 <th className="text-left py-2">Endpoint</th>
                 <th className="text-right py-2">Total</th>
                 <th className="text-right py-2">2xx</th>
-                <th className="text-right py-2">4xx</th>
+                <th className="text-right py-2">4xx*</th>
                 <th className="text-right py-2">5xx</th>
                 <th className="text-right py-2">Success Rate</th>
               </tr>
@@ -123,6 +123,7 @@ export function ServiceDetailPage() {
               })}
             </tbody>
           </table>
+          <p className="text-xs text-text-muted mt-2">*4xx not counted as failures in success rate</p>
         </div>
       )}
     </div>

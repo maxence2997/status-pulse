@@ -240,7 +240,7 @@ function ServiceRow({ svc, expanded, onToggle, isLast }: {
                       <tr className="text-text-muted">
                         <th className="text-left py-1 font-normal">Endpoint</th>
                         <th className="text-right py-1 font-normal">2xx</th>
-                        <th className="text-right py-1 font-normal">4xx</th>
+                        <th className="text-right py-1 font-normal">4xx*</th>
                         <th className="text-right py-1 font-normal">5xx</th>
                         <th className="text-right py-1 font-normal">Rate</th>
                       </tr>
@@ -260,6 +260,7 @@ function ServiceRow({ svc, expanded, onToggle, isLast }: {
                       })}
                     </tbody>
                   </table>
+                  <p className="text-[10px] text-text-muted mt-1">*4xx not counted as failures in success rate</p>
                 </div>
               )}
             </div>
