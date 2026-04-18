@@ -3,6 +3,8 @@ package http
 import (
 	"net/http"
 
+	"github.com/gin-gonic/gin"
+
 	"github.com/maxence-charriere/status-pulse/internal/adapter/http/handler"
 	"github.com/maxence-charriere/status-pulse/internal/adapter/http/middleware"
 )
@@ -19,58 +21,67 @@ type RouterDeps struct {
 	AuthConfig          middleware.AuthConfig
 }
 
-// NewRouter creates an http.ServeMux with all API routes registered.
-func NewRouter(deps RouterDeps) *http.ServeMux {
-	mux := http.NewServeMux()
-
-	requireAuth := middleware.RequireAuth(deps.AuthConfig)
+// NewRouter creates a gin.Engine with all API routes registered.
+func NewRouter(deps RouterDeps) *gin.Engine {
+	r := gin.New()
+	r.Use(gin.Recovery())
 
 	// Health check.
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("ok"))
+	r.GET("/healthz", func(c *gin.Context) {
+		c.String(http.StatusOK, "ok")
 	})
 
-	// Auth routes.
-	mux.HandleFunc("GET /api/auth/google", deps.AuthHandler.HandleLogin)
-	mux.HandleFunc("GET /api/auth/google/callback", deps.AuthHandler.HandleCallback)
-	mux.Handle("GET /api/auth/me", requireAuth(http.HandlerFunc(deps.AuthHandler.HandleMe)))
-	mux.HandleFunc("POST /api/auth/logout", deps.AuthHandler.HandleLogout)
+	// Auth routes (no auth required).
+	r.GET("/api/auth/google", deps.AuthHandler.HandleLogin)
+	r.GET("/api/auth/google/callback", deps.AuthHandler.HandleCallback)
+	r.POST("/api/auth/logout", deps.AuthHandler.HandleLogout)
 
-	// Domain routes (public read, auth write).
-	mux.HandleFunc("GET /api/domains", deps.DomainHandler.List)
-	mux.HandleFunc("GET /api/domains/{id}", deps.DomainHandler.GetByID)
-	mux.HandleFunc("GET /api/domains/{id}/cert-checks", deps.DomainHandler.GetCertChecks)
-	mux.HandleFunc("GET /api/domains/{id}/cert-detail", deps.DomainHandler.GetCertDetail)
-	mux.Handle("POST /api/domains", requireAuth(http.HandlerFunc(deps.DomainHandler.Create)))
-	mux.Handle("PUT /api/domains/{id}", requireAuth(http.HandlerFunc(deps.DomainHandler.Update)))
-	mux.Handle("DELETE /api/domains/{id}", requireAuth(http.HandlerFunc(deps.DomainHandler.Delete)))
+	// Auth route requiring authentication.
+	authMe := r.Group("/api/auth", middleware.RequireAuth(deps.AuthConfig))
+	authMe.GET("/me", deps.AuthHandler.HandleMe)
 
-	// Service routes (public read, auth write).
-	mux.HandleFunc("GET /api/services", deps.ServiceHandler.List)
-	mux.HandleFunc("GET /api/services/{id}", deps.ServiceHandler.GetByID)
-	mux.HandleFunc("GET /api/services/{id}/health-checks", deps.ServiceHandler.GetHealthChecks)
-	mux.Handle("POST /api/services", requireAuth(http.HandlerFunc(deps.ServiceHandler.Create)))
-	mux.Handle("PUT /api/services/{id}", requireAuth(http.HandlerFunc(deps.ServiceHandler.Update)))
-	mux.Handle("DELETE /api/services/{id}", requireAuth(http.HandlerFunc(deps.ServiceHandler.Delete)))
+	// Public read routes.
+	r.GET("/api/domains", deps.DomainHandler.List)
+	r.GET("/api/domains/:id", deps.DomainHandler.GetByID)
+	r.GET("/api/domains/:id/cert-checks", deps.DomainHandler.GetCertChecks)
+	r.GET("/api/domains/:id/cert-detail", deps.DomainHandler.GetCertDetail)
 
-	// Incident routes (public read, auth write).
-	mux.HandleFunc("GET /api/incidents", deps.IncidentHandler.ListActive)
-	mux.HandleFunc("GET /api/incidents/{id}", deps.IncidentHandler.GetByID)
-	mux.Handle("POST /api/incidents", requireAuth(http.HandlerFunc(deps.IncidentHandler.Create)))
-	mux.Handle("POST /api/incidents/{id}/updates", requireAuth(http.HandlerFunc(deps.IncidentHandler.AddUpdate)))
+	r.GET("/api/services", deps.ServiceHandler.List)
+	r.GET("/api/services/:id", deps.ServiceHandler.GetByID)
+	r.GET("/api/services/:id/health-checks", deps.ServiceHandler.GetHealthChecks)
 
-	// Subscription routes (all auth required).
-	mux.Handle("GET /api/subscriptions", requireAuth(http.HandlerFunc(deps.SubscriptionHandler.List)))
-	mux.Handle("POST /api/subscriptions", requireAuth(http.HandlerFunc(deps.SubscriptionHandler.Create)))
-	mux.Handle("DELETE /api/subscriptions/{id}", requireAuth(http.HandlerFunc(deps.SubscriptionHandler.Delete)))
+	r.GET("/api/incidents", deps.IncidentHandler.ListActive)
+	r.GET("/api/incidents/:id", deps.IncidentHandler.GetByID)
 
-	// Import routes (auth required).
-	mux.Handle("POST /api/import/services", requireAuth(http.HandlerFunc(deps.ImportHandler.ImportServices)))
-	mux.Handle("POST /api/import/domains", requireAuth(http.HandlerFunc(deps.ImportHandler.ImportDomains)))
+	// Authenticated write routes.
+	auth := r.Group("/api", middleware.RequireAuth(deps.AuthConfig))
+	{
+		// Domains.
+		auth.POST("/domains", deps.DomainHandler.Create)
+		auth.PUT("/domains/:id", deps.DomainHandler.Update)
+		auth.DELETE("/domains/:id", deps.DomainHandler.Delete)
 
-	// Audit routes (auth required).
-	mux.Handle("GET /api/audit-logs", requireAuth(http.HandlerFunc(deps.AuditHandler.List)))
+		// Services.
+		auth.POST("/services", deps.ServiceHandler.Create)
+		auth.PUT("/services/:id", deps.ServiceHandler.Update)
+		auth.DELETE("/services/:id", deps.ServiceHandler.Delete)
 
-	return mux
+		// Incidents.
+		auth.POST("/incidents", deps.IncidentHandler.Create)
+		auth.POST("/incidents/:id/updates", deps.IncidentHandler.AddUpdate)
+
+		// Subscriptions.
+		auth.GET("/subscriptions", deps.SubscriptionHandler.List)
+		auth.POST("/subscriptions", deps.SubscriptionHandler.Create)
+		auth.DELETE("/subscriptions/:id", deps.SubscriptionHandler.Delete)
+
+		// Import.
+		auth.POST("/import/services", deps.ImportHandler.ImportServices)
+		auth.POST("/import/domains", deps.ImportHandler.ImportDomains)
+
+		// Audit.
+		auth.GET("/audit-logs", deps.AuditHandler.List)
+	}
+
+	return r
 }

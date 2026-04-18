@@ -1,9 +1,10 @@
 package handler
 
 import (
-	"encoding/json"
 	"net/http"
 
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 
 	"github.com/maxence-charriere/status-pulse/internal/adapter/http/middleware"
@@ -20,62 +21,62 @@ func NewServiceHandler(serviceUC *application.ServiceUseCase, logger *zap.Logger
 	return &ServiceHandler{serviceUC: serviceUC, logger: logger}
 }
 
-func (h *ServiceHandler) List(w http.ResponseWriter, r *http.Request) {
-	category := r.URL.Query().Get("category")
-	limit, offset := parsePagination(r)
+func (h *ServiceHandler) List(c *gin.Context) {
+	category := c.Query("category")
+	limit, offset := parsePagination(c)
 
-	services, total, err := h.serviceUC.List(r.Context(), category, limit, offset)
+	services, total, err := h.serviceUC.List(c.Request.Context(), category, limit, offset)
 	if err != nil {
 		h.logger.Error("list services", zap.Error(err))
-		writeError(w, http.StatusInternalServerError, "failed to list services")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to list services"})
 		return
 	}
-	writeJSON(w, http.StatusOK, paginatedResponse{Data: services, Total: total, Limit: limit, Offset: offset})
+	c.JSON(http.StatusOK, paginatedResponse{Data: services, Total: total, Limit: limit, Offset: offset})
 }
 
-func (h *ServiceHandler) GetByID(w http.ResponseWriter, r *http.Request) {
-	id, err := parseUUID(r, "id")
+func (h *ServiceHandler) GetByID(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid service ID")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid service ID"})
 		return
 	}
 
-	svc, err := h.serviceUC.GetByID(r.Context(), id)
+	svc, err := h.serviceUC.GetByID(c.Request.Context(), id)
 	if err != nil {
 		h.logger.Error("get service", zap.Error(err))
-		writeError(w, http.StatusInternalServerError, "failed to get service")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get service"})
 		return
 	}
 	if svc == nil {
-		writeError(w, http.StatusNotFound, "service not found")
+		c.JSON(http.StatusNotFound, gin.H{"error": "service not found"})
 		return
 	}
 
-	latest, _ := h.serviceUC.GetLatestHealthCheck(r.Context(), id)
+	latest, _ := h.serviceUC.GetLatestHealthCheck(c.Request.Context(), id)
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	c.JSON(http.StatusOK, gin.H{
 		"service":             svc,
 		"latest_health_check": latest,
 	})
 }
 
-func (h *ServiceHandler) GetHealthChecks(w http.ResponseWriter, r *http.Request) {
-	id, err := parseUUID(r, "id")
+func (h *ServiceHandler) GetHealthChecks(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid service ID")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid service ID"})
 		return
 	}
 
-	checks, err := h.serviceUC.GetRecentHealthChecks(r.Context(), id, 90)
+	checks, err := h.serviceUC.GetRecentHealthChecks(c.Request.Context(), id, 90)
 	if err != nil {
 		h.logger.Error("get health checks", zap.Error(err))
-		writeError(w, http.StatusInternalServerError, "failed to get health checks")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get health checks"})
 		return
 	}
-	writeJSON(w, http.StatusOK, checks)
+	c.JSON(http.StatusOK, checks)
 }
 
-func (h *ServiceHandler) Create(w http.ResponseWriter, r *http.Request) {
+func (h *ServiceHandler) Create(c *gin.Context) {
 	var req struct {
 		Name                string   `json:"name"`
 		Category            string   `json:"category"`
@@ -83,16 +84,16 @@ func (h *ServiceHandler) Create(w http.ResponseWriter, r *http.Request) {
 		PollIntervalMinutes int      `json:"poll_interval_minutes"`
 		NotifyEmails        []string `json:"notify_emails"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 		return
 	}
 	if req.Name == "" || req.Domain == "" {
-		writeError(w, http.StatusBadRequest, "name and domain are required")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "name and domain are required"})
 		return
 	}
 	if req.PollIntervalMinutes < 1 || req.PollIntervalMinutes > 15 {
-		writeError(w, http.StatusBadRequest, "poll_interval_minutes must be 1-15")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "poll_interval_minutes must be 1-15"})
 		return
 	}
 
@@ -107,19 +108,19 @@ func (h *ServiceHandler) Create(w http.ResponseWriter, r *http.Request) {
 		svc.NotifyEmails = []string{}
 	}
 
-	email := middleware.UserEmailFromContext(r.Context())
-	if err := h.serviceUC.Create(r.Context(), svc, email); err != nil {
+	email := middleware.UserEmailFromContext(c)
+	if err := h.serviceUC.Create(c.Request.Context(), svc, email); err != nil {
 		h.logger.Error("create service", zap.Error(err))
-		writeError(w, http.StatusInternalServerError, "failed to create service")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create service"})
 		return
 	}
-	writeJSON(w, http.StatusCreated, svc)
+	c.JSON(http.StatusCreated, svc)
 }
 
-func (h *ServiceHandler) Update(w http.ResponseWriter, r *http.Request) {
-	id, err := parseUUID(r, "id")
+func (h *ServiceHandler) Update(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid service ID")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid service ID"})
 		return
 	}
 
@@ -130,8 +131,8 @@ func (h *ServiceHandler) Update(w http.ResponseWriter, r *http.Request) {
 		PollIntervalMinutes int      `json:"poll_interval_minutes"`
 		NotifyEmails        []string `json:"notify_emails"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 		return
 	}
 
@@ -147,27 +148,27 @@ func (h *ServiceHandler) Update(w http.ResponseWriter, r *http.Request) {
 		svc.NotifyEmails = []string{}
 	}
 
-	email := middleware.UserEmailFromContext(r.Context())
-	if err := h.serviceUC.Update(r.Context(), svc, email); err != nil {
+	email := middleware.UserEmailFromContext(c)
+	if err := h.serviceUC.Update(c.Request.Context(), svc, email); err != nil {
 		h.logger.Error("update service", zap.Error(err))
-		writeError(w, http.StatusInternalServerError, "failed to update service")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update service"})
 		return
 	}
-	writeJSON(w, http.StatusOK, svc)
+	c.JSON(http.StatusOK, svc)
 }
 
-func (h *ServiceHandler) Delete(w http.ResponseWriter, r *http.Request) {
-	id, err := parseUUID(r, "id")
+func (h *ServiceHandler) Delete(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid service ID")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid service ID"})
 		return
 	}
 
-	email := middleware.UserEmailFromContext(r.Context())
-	if err := h.serviceUC.Delete(r.Context(), id, email); err != nil {
+	email := middleware.UserEmailFromContext(c)
+	if err := h.serviceUC.Delete(c.Request.Context(), id, email); err != nil {
 		h.logger.Error("delete service", zap.Error(err))
-		writeError(w, http.StatusInternalServerError, "failed to delete service")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to delete service"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	c.JSON(http.StatusOK, gin.H{"status": "deleted"})
 }

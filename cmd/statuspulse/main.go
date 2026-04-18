@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 	"golang.org/x/sync/errgroup"
 
@@ -41,6 +42,9 @@ func main() {
 	if err != nil {
 		logger.Fatal("failed to load config", zap.Error(err))
 	}
+
+	// Set Gin to release mode in production.
+	gin.SetMode(gin.ReleaseMode)
 
 	// Run migrations.
 	if err := postgres.RunMigrations(cfg.DatabaseURL); err != nil {
@@ -98,7 +102,7 @@ func main() {
 		cfg.JWTSecret, cfg.AdminEmails, cfg.AllowedEmails, logger,
 	)
 
-	apiRouter := spahttp.NewRouter(spahttp.RouterDeps{
+	engine := spahttp.NewRouter(spahttp.RouterDeps{
 		DomainHandler:       handler.NewDomainHandler(domainUC, certChecker, logger),
 		ServiceHandler:      handler.NewServiceHandler(serviceUC, logger),
 		IncidentHandler:     handler.NewIncidentHandler(incidentUC, logger),
@@ -115,14 +119,11 @@ func main() {
 		logger.Fatal("failed to create sub filesystem for web assets", zap.Error(err))
 	}
 
-	mux := http.NewServeMux()
-	mux.Handle("/api/", apiRouter)
-	mux.Handle("/healthz", apiRouter)
-	mux.Handle("/", spahttp.NewSPAHandler(webFS))
+	spahttp.SetupSPAHandler(engine, webFS)
 
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,
-		Handler:      mux,
+		Handler:      engine,
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  60 * time.Second,

@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 
+	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 
@@ -18,28 +19,28 @@ func NewAuditHandler(auditUC *application.AuditUseCase, logger *zap.Logger) *Aud
 	return &AuditHandler{auditUC: auditUC, logger: logger}
 }
 
-func (h *AuditHandler) List(w http.ResponseWriter, r *http.Request) {
-	entityType := r.URL.Query().Get("entity_type")
-	entityIDStr := r.URL.Query().Get("entity_id")
+func (h *AuditHandler) List(c *gin.Context) {
+	entityType := c.Query("entity_type")
+	entityIDStr := c.Query("entity_id")
 
 	if entityType == "" || entityIDStr == "" {
-		writeError(w, http.StatusBadRequest, "entity_type and entity_id are required")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "entity_type and entity_id are required"})
 		return
 	}
 
 	entityID, err := uuid.Parse(entityIDStr)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid entity_id")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid entity_id"})
 		return
 	}
 
-	limit, offset := parsePagination(r)
-	logs, total, err := h.auditUC.ListByEntity(r.Context(), entityType, entityID, limit, offset)
+	limit, offset := parsePagination(c)
+	logs, total, err := h.auditUC.ListByEntity(c.Request.Context(), entityType, entityID, limit, offset)
 	if err != nil {
 		h.logger.Error("list audit logs", zap.Error(err))
-		writeError(w, http.StatusInternalServerError, "failed to list audit logs")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to list audit logs"})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, paginatedResponse{Data: logs, Total: total, Limit: limit, Offset: offset})
+	c.JSON(http.StatusOK, paginatedResponse{Data: logs, Total: total, Limit: limit, Offset: offset})
 }

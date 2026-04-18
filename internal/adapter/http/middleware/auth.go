@@ -1,25 +1,18 @@
 package middleware
 
 import (
-	"context"
 	"net/http"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 )
 
-type contextKey string
-
-const userEmailKey contextKey = "user_email"
-
-// UserEmailFromContext extracts the authenticated user's email from the context.
-func UserEmailFromContext(ctx context.Context) string {
-	if v, ok := ctx.Value(userEmailKey).(string); ok {
-		return v
-	}
-	return ""
+// UserEmailFromContext extracts the authenticated user's email from the Gin context.
+func UserEmailFromContext(c *gin.Context) string {
+	return c.GetString("user_email")
 }
 
 // AuthConfig holds authentication configuration.
@@ -31,33 +24,28 @@ type AuthConfig struct {
 
 // RequireAuth middleware checks for a valid JWT and sets the user email in context.
 // Returns 401 if no valid token is found.
-func RequireAuth(cfg AuthConfig) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			email, err := extractEmail(r, cfg.JWTSecret)
-			if err != nil {
-				http.Error(w, "unauthorized", http.StatusUnauthorized)
-				return
-			}
+func RequireAuth(cfg AuthConfig) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		email, err := extractEmail(c.Request, cfg.JWTSecret)
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+			return
+		}
 
-			ctx := context.WithValue(r.Context(), userEmailKey, email)
-			next.ServeHTTP(w, r.WithContext(ctx))
-		})
+		c.Set("user_email", email)
+		c.Next()
 	}
 }
 
 // OptionalAuth sets user email in context if a valid token exists,
 // but does not block the request if not.
-func OptionalAuth(cfg AuthConfig) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			email, err := extractEmail(r, cfg.JWTSecret)
-			if err == nil && email != "" {
-				ctx := context.WithValue(r.Context(), userEmailKey, email)
-				r = r.WithContext(ctx)
-			}
-			next.ServeHTTP(w, r)
-		})
+func OptionalAuth(cfg AuthConfig) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		email, err := extractEmail(c.Request, cfg.JWTSecret)
+		if err == nil && email != "" {
+			c.Set("user_email", email)
+		}
+		c.Next()
 	}
 }
 
@@ -111,10 +99,10 @@ func GenerateToken(email, secret string, expiry time.Duration) (string, error) {
 
 // CheckAccess verifies if the given email is allowed based on the access control rules.
 // Priority order:
-//  1. Admin emails → always allowed
-//  2. Allowed emails empty → allow all
-//  3. Email matches any allowed pattern → allowed
-//  4. Otherwise → denied
+//  1. Admin emails -> always allowed
+//  2. Allowed emails empty -> allow all
+//  3. Email matches any allowed pattern -> allowed
+//  4. Otherwise -> denied
 func CheckAccess(email string, adminEmails, allowedEmails []string) bool {
 	// Admin bypass.
 	for _, admin := range adminEmails {
@@ -123,7 +111,7 @@ func CheckAccess(email string, adminEmails, allowedEmails []string) bool {
 		}
 	}
 
-	// No restrictions configured → allow all.
+	// No restrictions configured -> allow all.
 	if len(allowedEmails) == 0 {
 		return true
 	}

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
@@ -41,31 +42,31 @@ func NewAuthHandler(
 	}
 }
 
-func (h *AuthHandler) HandleLogin(w http.ResponseWriter, r *http.Request) {
+func (h *AuthHandler) HandleLogin(c *gin.Context) {
 	url := h.oauthConfig.AuthCodeURL("state")
-	http.Redirect(w, r, url, http.StatusTemporaryRedirect)
+	c.Redirect(http.StatusTemporaryRedirect, url)
 }
 
-func (h *AuthHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
-	code := r.URL.Query().Get("code")
+func (h *AuthHandler) HandleCallback(c *gin.Context) {
+	code := c.Query("code")
 	if code == "" {
-		http.Error(w, "missing code", http.StatusBadRequest)
+		c.JSON(http.StatusBadRequest, gin.H{"error": "missing code"})
 		return
 	}
 
-	token, err := h.oauthConfig.Exchange(r.Context(), code)
+	token, err := h.oauthConfig.Exchange(c.Request.Context(), code)
 	if err != nil {
 		h.logger.Error("oauth exchange failed", zap.Error(err))
-		http.Error(w, "authentication failed", http.StatusInternalServerError)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "authentication failed"})
 		return
 	}
 
 	// Get user info from Google.
-	client := h.oauthConfig.Client(r.Context(), token)
+	client := h.oauthConfig.Client(c.Request.Context(), token)
 	resp, err := client.Get("https://www.googleapis.com/oauth2/v2/userinfo")
 	if err != nil {
 		h.logger.Error("get user info failed", zap.Error(err))
-		http.Error(w, "failed to get user info", http.StatusInternalServerError)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get user info"})
 		return
 	}
 	defer resp.Body.Close()
@@ -75,14 +76,14 @@ func (h *AuthHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&userInfo); err != nil {
 		h.logger.Error("parse user info failed", zap.Error(err))
-		http.Error(w, "failed to parse user info", http.StatusInternalServerError)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to parse user info"})
 		return
 	}
 
 	// Check access control.
 	if !middleware.CheckAccess(userInfo.Email, h.adminEmails, h.allowedEmails) {
 		h.logger.Warn("access denied", zap.String("email", userInfo.Email))
-		http.Error(w, "access denied", http.StatusForbidden)
+		c.JSON(http.StatusForbidden, gin.H{"error": "access denied"})
 		return
 	}
 
@@ -90,43 +91,26 @@ func (h *AuthHandler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 	jwtToken, err := middleware.GenerateToken(userInfo.Email, h.jwtSecret, 24*time.Hour)
 	if err != nil {
 		h.logger.Error("generate token failed", zap.Error(err))
-		http.Error(w, "failed to generate token", http.StatusInternalServerError)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate token"})
 		return
 	}
 
 	// Set cookie and redirect to app.
-	http.SetCookie(w, &http.Cookie{
-		Name:     "token",
-		Value:    jwtToken,
-		Path:     "/",
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-		MaxAge:   86400,
-	})
-
-	http.Redirect(w, r, "/", http.StatusTemporaryRedirect)
+	c.SetCookie("token", jwtToken, 86400, "/", "", false, true)
+	c.Redirect(http.StatusTemporaryRedirect, "/")
 }
 
-func (h *AuthHandler) HandleMe(w http.ResponseWriter, r *http.Request) {
-	email := middleware.UserEmailFromContext(r.Context())
+func (h *AuthHandler) HandleMe(c *gin.Context) {
+	email := middleware.UserEmailFromContext(c)
 	if email == "" {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"email": email})
+	c.JSON(http.StatusOK, gin.H{"email": email})
 }
 
-func (h *AuthHandler) HandleLogout(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     "token",
-		Value:    "",
-		Path:     "/",
-		HttpOnly: true,
-		MaxAge:   -1,
-	})
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"status": "logged out"})
+func (h *AuthHandler) HandleLogout(c *gin.Context) {
+	c.SetCookie("token", "", -1, "/", "", false, true)
+	c.JSON(http.StatusOK, gin.H{"status": "logged out"})
 }

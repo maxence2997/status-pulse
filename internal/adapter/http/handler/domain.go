@@ -1,9 +1,10 @@
 package handler
 
 import (
-	"encoding/json"
 	"net/http"
 
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 
 	"github.com/maxence-charriere/status-pulse/internal/adapter/http/middleware"
@@ -22,47 +23,47 @@ func NewDomainHandler(domainUC *application.DomainUseCase, certChecker port.Cert
 	return &DomainHandler{domainUC: domainUC, certChecker: certChecker, logger: logger}
 }
 
-func (h *DomainHandler) List(w http.ResponseWriter, r *http.Request) {
-	limit, offset := parsePagination(r)
-	domains, total, err := h.domainUC.List(r.Context(), limit, offset)
+func (h *DomainHandler) List(c *gin.Context) {
+	limit, offset := parsePagination(c)
+	domains, total, err := h.domainUC.List(c.Request.Context(), limit, offset)
 	if err != nil {
 		h.logger.Error("list domains", zap.Error(err))
-		writeError(w, http.StatusInternalServerError, "failed to list domains")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to list domains"})
 		return
 	}
-	writeJSON(w, http.StatusOK, paginatedResponse{Data: domains, Total: total, Limit: limit, Offset: offset})
+	c.JSON(http.StatusOK, paginatedResponse{Data: domains, Total: total, Limit: limit, Offset: offset})
 }
 
-func (h *DomainHandler) GetByID(w http.ResponseWriter, r *http.Request) {
-	id, err := parseUUID(r, "id")
+func (h *DomainHandler) GetByID(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid domain ID")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid domain ID"})
 		return
 	}
-	domain, err := h.domainUC.GetByID(r.Context(), id)
+	domain, err := h.domainUC.GetByID(c.Request.Context(), id)
 	if err != nil {
 		h.logger.Error("get domain", zap.Error(err))
-		writeError(w, http.StatusInternalServerError, "failed to get domain")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get domain"})
 		return
 	}
 	if domain == nil {
-		writeError(w, http.StatusNotFound, "domain not found")
+		c.JSON(http.StatusNotFound, gin.H{"error": "domain not found"})
 		return
 	}
-	writeJSON(w, http.StatusOK, domain)
+	c.JSON(http.StatusOK, domain)
 }
 
-func (h *DomainHandler) Create(w http.ResponseWriter, r *http.Request) {
+func (h *DomainHandler) Create(c *gin.Context) {
 	var req struct {
 		Domain       string   `json:"domain"`
 		NotifyEmails []string `json:"notify_emails"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 		return
 	}
 	if req.Domain == "" {
-		writeError(w, http.StatusBadRequest, "domain is required")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "domain is required"})
 		return
 	}
 
@@ -74,19 +75,19 @@ func (h *DomainHandler) Create(w http.ResponseWriter, r *http.Request) {
 		d.NotifyEmails = []string{}
 	}
 
-	email := middleware.UserEmailFromContext(r.Context())
-	if err := h.domainUC.Create(r.Context(), d, email); err != nil {
+	email := middleware.UserEmailFromContext(c)
+	if err := h.domainUC.Create(c.Request.Context(), d, email); err != nil {
 		h.logger.Error("create domain", zap.Error(err))
-		writeError(w, http.StatusInternalServerError, "failed to create domain")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create domain"})
 		return
 	}
-	writeJSON(w, http.StatusCreated, d)
+	c.JSON(http.StatusCreated, d)
 }
 
-func (h *DomainHandler) Update(w http.ResponseWriter, r *http.Request) {
-	id, err := parseUUID(r, "id")
+func (h *DomainHandler) Update(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid domain ID")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid domain ID"})
 		return
 	}
 
@@ -94,8 +95,8 @@ func (h *DomainHandler) Update(w http.ResponseWriter, r *http.Request) {
 		Domain       string   `json:"domain"`
 		NotifyEmails []string `json:"notify_emails"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 		return
 	}
 
@@ -108,72 +109,72 @@ func (h *DomainHandler) Update(w http.ResponseWriter, r *http.Request) {
 		d.NotifyEmails = []string{}
 	}
 
-	email := middleware.UserEmailFromContext(r.Context())
-	if err := h.domainUC.Update(r.Context(), d, email); err != nil {
+	email := middleware.UserEmailFromContext(c)
+	if err := h.domainUC.Update(c.Request.Context(), d, email); err != nil {
 		h.logger.Error("update domain", zap.Error(err))
-		writeError(w, http.StatusInternalServerError, "failed to update domain")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update domain"})
 		return
 	}
-	writeJSON(w, http.StatusOK, d)
+	c.JSON(http.StatusOK, d)
 }
 
-func (h *DomainHandler) Delete(w http.ResponseWriter, r *http.Request) {
-	id, err := parseUUID(r, "id")
+func (h *DomainHandler) Delete(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid domain ID")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid domain ID"})
 		return
 	}
 
-	email := middleware.UserEmailFromContext(r.Context())
-	if err := h.domainUC.Delete(r.Context(), id, email); err != nil {
+	email := middleware.UserEmailFromContext(c)
+	if err := h.domainUC.Delete(c.Request.Context(), id, email); err != nil {
 		h.logger.Error("delete domain", zap.Error(err))
-		writeError(w, http.StatusInternalServerError, "failed to delete domain")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to delete domain"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	c.JSON(http.StatusOK, gin.H{"status": "deleted"})
 }
 
-func (h *DomainHandler) GetCertChecks(w http.ResponseWriter, r *http.Request) {
-	id, err := parseUUID(r, "id")
+func (h *DomainHandler) GetCertChecks(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid domain ID")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid domain ID"})
 		return
 	}
 
-	checks, err := h.domainUC.GetCertChecks(r.Context(), id, 90)
+	checks, err := h.domainUC.GetCertChecks(c.Request.Context(), id, 90)
 	if err != nil {
 		h.logger.Error("get cert checks", zap.Error(err))
-		writeError(w, http.StatusInternalServerError, "failed to get cert checks")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get cert checks"})
 		return
 	}
-	writeJSON(w, http.StatusOK, checks)
+	c.JSON(http.StatusOK, checks)
 }
 
 // GetCertDetail performs a live TLS check and returns full certificate chain details.
-func (h *DomainHandler) GetCertDetail(w http.ResponseWriter, r *http.Request) {
-	id, err := parseUUID(r, "id")
+func (h *DomainHandler) GetCertDetail(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid domain ID")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid domain ID"})
 		return
 	}
 
-	domain, err := h.domainUC.GetByID(r.Context(), id)
+	domain, err := h.domainUC.GetByID(c.Request.Context(), id)
 	if err != nil {
 		h.logger.Error("get domain for cert detail", zap.Error(err))
-		writeError(w, http.StatusInternalServerError, "failed to get domain")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get domain"})
 		return
 	}
 	if domain == nil {
-		writeError(w, http.StatusNotFound, "domain not found")
+		c.JSON(http.StatusNotFound, gin.H{"error": "domain not found"})
 		return
 	}
 
-	detail, err := h.certChecker.CheckDetail(r.Context(), domain.Domain)
+	detail, err := h.certChecker.CheckDetail(c.Request.Context(), domain.Domain)
 	if err != nil {
 		h.logger.Error("cert detail check", zap.String("domain", domain.Domain), zap.Error(err))
-		writeError(w, http.StatusBadGateway, err.Error())
+		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, detail)
+	c.JSON(http.StatusOK, detail)
 }

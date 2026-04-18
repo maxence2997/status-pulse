@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
 	"github.com/maxence-charriere/status-pulse/internal/adapter/http/middleware"
@@ -20,62 +21,74 @@ func NewImportHandler(importUC *application.ImportUseCase, logger *zap.Logger) *
 	return &ImportHandler{importUC: importUC, logger: logger}
 }
 
-func (h *ImportHandler) ImportServices(w http.ResponseWriter, r *http.Request) {
-	file, header, err := r.FormFile("file")
+func (h *ImportHandler) ImportServices(c *gin.Context) {
+	header, err := c.FormFile("file")
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "file is required")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "file is required"})
+		return
+	}
+
+	file, err := header.Open()
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "failed to open file"})
 		return
 	}
 	defer file.Close()
 
-	email := middleware.UserEmailFromContext(r.Context())
+	email := middleware.UserEmailFromContext(c)
 	ext := strings.ToLower(filepath.Ext(header.Filename))
 
 	var result *application.ImportResult
 	switch ext {
 	case ".csv":
-		result, err = h.importUC.ImportServicesCSV(r.Context(), file, email)
+		result, err = h.importUC.ImportServicesCSV(c.Request.Context(), file, email)
 	case ".json":
-		result, err = h.importUC.ImportServicesJSON(r.Context(), file, email)
+		result, err = h.importUC.ImportServicesJSON(c.Request.Context(), file, email)
 	default:
-		writeError(w, http.StatusBadRequest, "unsupported file format (use .csv or .json)")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "unsupported file format (use .csv or .json)"})
 		return
 	}
 
 	if err != nil {
 		h.logger.Error("import services", zap.Error(err))
-		writeError(w, http.StatusBadRequest, err.Error())
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	writeJSON(w, http.StatusOK, result)
+	c.JSON(http.StatusOK, result)
 }
 
-func (h *ImportHandler) ImportDomains(w http.ResponseWriter, r *http.Request) {
-	file, header, err := r.FormFile("file")
+func (h *ImportHandler) ImportDomains(c *gin.Context) {
+	header, err := c.FormFile("file")
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "file is required")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "file is required"})
+		return
+	}
+
+	file, err := header.Open()
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "failed to open file"})
 		return
 	}
 	defer file.Close()
 
-	email := middleware.UserEmailFromContext(r.Context())
+	email := middleware.UserEmailFromContext(c)
 	ext := strings.ToLower(filepath.Ext(header.Filename))
 
 	var result *application.ImportResult
 	switch ext {
 	case ".csv":
-		result, err = h.importUC.ImportDomainsCSV(r.Context(), file, email)
+		result, err = h.importUC.ImportDomainsCSV(c.Request.Context(), file, email)
 	case ".json":
-		result, err = h.importUC.ImportDomainsJSON(r.Context(), file, email)
+		result, err = h.importUC.ImportDomainsJSON(c.Request.Context(), file, email)
 	default:
-		writeError(w, http.StatusBadRequest, "unsupported file format (use .csv or .json)")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "unsupported file format (use .csv or .json)"})
 		return
 	}
 
 	if err != nil {
 		h.logger.Error("import domains", zap.Error(err))
-		writeError(w, http.StatusBadRequest, err.Error())
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	writeJSON(w, http.StatusOK, result)
+	c.JSON(http.StatusOK, result)
 }
