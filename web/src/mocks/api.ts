@@ -25,7 +25,7 @@ export const mockApi = {
 
     // GET /services/categories
     if (base === '/services/categories') {
-      return ['backend', 'frontend', 'gateway', 'infrastructure', 'third-party'] as T
+      return ['backend', 'frontend'] as T
     }
 
     // GET /services

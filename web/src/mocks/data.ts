@@ -258,7 +258,7 @@ export const mockServices: Service[] = [
   { ID: 'svc-6', Name: 'Search Service', Category: 'backend', Domain: 'search.example.com', PollIntervalMinutes: 5, NotifyEmails: ['team@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
   { ID: 'svc-7', Name: 'Web App', Category: 'frontend', Domain: 'app.example.com', PollIntervalMinutes: 5, NotifyEmails: ['frontend@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
   { ID: 'svc-8', Name: 'Admin Dashboard', Category: 'frontend', Domain: 'admin.example.com', PollIntervalMinutes: 10, NotifyEmails: ['admin@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'svc-9', Name: 'Mobile BFF', Category: 'gateway', Domain: 'mobile-api.example.com', PollIntervalMinutes: 3, NotifyEmails: ['mobile@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'svc-9', Name: 'Mobile BFF', Category: 'api-gateway', Domain: 'mobile-api.example.com', PollIntervalMinutes: 3, NotifyEmails: ['mobile@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
 ]
 
 const healthProfiles: Record<string, ServiceStatus[]> = {

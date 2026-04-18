@@ -3,7 +3,7 @@ import { api } from '../../api/client'
 import { Pagination } from '../../components/Pagination'
 import type { Service, PaginatedResponse } from '../../types'
 
-const PREDEFINED_CATEGORIES = ['backend', 'frontend', 'gateway', 'infrastructure', 'third-party']
+const PREDEFINED_CATEGORIES = ['backend', 'frontend']
 
 export function ServiceManagePage() {
   const [services, setServices] = useState<Service[]>([])

@@ -19,11 +19,8 @@ const (
 type ServiceCategory string
 
 const (
-	CategoryBackend        ServiceCategory = "backend"
-	CategoryFrontend       ServiceCategory = "frontend"
-	CategoryGateway        ServiceCategory = "gateway"
-	CategoryInfrastructure ServiceCategory = "infrastructure"
-	CategoryThirdParty     ServiceCategory = "third-party"
+	CategoryBackend  ServiceCategory = "backend"
+	CategoryFrontend ServiceCategory = "frontend"
 )
 
 // PredefinedCategories lists the built-in category options.
@@ -31,9 +28,6 @@ const (
 var PredefinedCategories = []ServiceCategory{
 	CategoryBackend,
 	CategoryFrontend,
-	CategoryGateway,
-	CategoryInfrastructure,
-	CategoryThirdParty,
 }
 
 type Service struct {

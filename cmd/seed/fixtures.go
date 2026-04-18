@@ -127,7 +127,7 @@ var Services = []ServiceFixture{
 		},
 	},
 	{
-		Name: "Mobile BFF", Category: "gateway", Domain: "mobile-api.example.com", Interval: 3,
+		Name: "Mobile BFF", Category: "api-gateway", Domain: "mobile-api.example.com", Interval: 3,
 		Emails: []string{"mobile@example.com"},
 		Dependencies: []entity.DependencyStatus{
 			{Name: "user-service", Type: "service", Status: "healthy"},
