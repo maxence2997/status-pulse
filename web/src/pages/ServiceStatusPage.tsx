@@ -305,26 +305,82 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
             {/* Subscribe / Unsubscribe button */}
             {loggedIn && (
               <div className="mt-4 pt-3 border-t border-border-subtle">
-                {subscription ? (
-                  <button
-                    onClick={() => onUnsubscribe(subscription.ID)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded border border-green-300 text-green-700 bg-green-50 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors"
-                  >
-                    Subscribed &#x2713;
-                  </button>
-                ) : (
-                  <button
-                    onClick={onSubscribe}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded border border-border-default text-text-secondary hover:text-accent hover:border-accent transition-colors"
-                  >
-                    Subscribe
-                  </button>
-                )}
+                <SubscribeButton
+                  subscribed={!!subscription}
+                  onSubscribe={onSubscribe}
+                  onUnsubscribe={() => subscription && onUnsubscribe(subscription.ID)}
+                />
               </div>
             )}
           </div>
         </div>
       </div>
     </div>
+  )
+}
+
+function SubscribeButton({ subscribed, onSubscribe, onUnsubscribe }: {
+  subscribed: boolean
+  onSubscribe: () => void
+  onUnsubscribe: () => void
+}) {
+  const [hovering, setHovering] = useState(false)
+  const [animating, setAnimating] = useState(false)
+
+  const handleClick = () => {
+    setAnimating(true)
+    setTimeout(() => setAnimating(false), 300)
+    if (subscribed) {
+      onUnsubscribe()
+    } else {
+      onSubscribe()
+    }
+  }
+
+  if (subscribed) {
+    return (
+      <button
+        onClick={handleClick}
+        onMouseEnter={() => setHovering(true)}
+        onMouseLeave={() => setHovering(false)}
+        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-full border transition-all duration-200 ${
+          animating ? 'scale-95' : ''
+        } ${
+          hovering
+            ? 'border-red-300 bg-red-50 text-red-600'
+            : 'border-accent/30 bg-accent/5 text-accent'
+        }`}
+      >
+        {hovering ? (
+          <>
+            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+            Unsubscribe
+          </>
+        ) : (
+          <>
+            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            Subscribed
+          </>
+        )}
+      </button>
+    )
+  }
+
+  return (
+    <button
+      onClick={handleClick}
+      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-full bg-accent text-white hover:bg-accent-hover transition-all duration-200 ${
+        animating ? 'scale-95' : ''
+      }`}
+    >
+      <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+      </svg>
+      Subscribe
+    </button>
   )
 }
