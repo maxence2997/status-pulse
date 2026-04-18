@@ -240,6 +240,7 @@ function ServiceRow({ svc, expanded, onToggle, isLast }: {
                       <tr className="text-text-muted">
                         <th className="text-left py-1 font-normal">Endpoint</th>
                         <th className="text-right py-1 font-normal">2xx</th>
+                        <th className="text-right py-1 font-normal">4xx</th>
                         <th className="text-right py-1 font-normal">5xx</th>
                         <th className="text-right py-1 font-normal">Rate</th>
                       </tr>
@@ -251,6 +252,7 @@ function ServiceRow({ svc, expanded, onToggle, isLast }: {
                           <tr key={ep.path} className="border-t border-border-subtle">
                             <td className="py-1 font-mono">{ep.path}</td>
                             <td className="py-1 text-right text-green-600">{ep.status_2xx}</td>
+                            <td className="py-1 text-right text-yellow-600">{ep.status_4xx}</td>
                             <td className="py-1 text-right text-red-600">{ep.status_5xx}</td>
                             <td className="py-1 text-right font-medium">{rate}%</td>
                           </tr>
