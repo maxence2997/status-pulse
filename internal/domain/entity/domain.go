@@ -7,11 +7,10 @@ import (
 )
 
 type Domain struct {
-	ID           uuid.UUID
-	Domain       string
-	NotifyEmails []string
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID        uuid.UUID
+	Domain    string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type CertStatus string

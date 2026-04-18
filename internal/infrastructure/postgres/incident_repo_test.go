@@ -18,12 +18,10 @@ func TestIncidentRepository(t *testing.T) {
 	// Setup: create services
 	s1 := &entity.Service{
 		Name: "svc-1", Category: "test", Domain: "svc1.com",
-		PollIntervalMinutes: 5, NotifyEmails: []string{},
-	}
+		PollIntervalMinutes: 5, 	}
 	s2 := &entity.Service{
 		Name: "svc-2", Category: "test", Domain: "svc2.com",
-		PollIntervalMinutes: 5, NotifyEmails: []string{},
-	}
+		PollIntervalMinutes: 5, 	}
 	serviceRepo.Create(ctx, s1)
 	serviceRepo.Create(ctx, s2)
 

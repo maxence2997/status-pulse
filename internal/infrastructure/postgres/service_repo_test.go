@@ -19,7 +19,6 @@ func TestServiceRepository_CRUD(t *testing.T) {
 		Category:            "backend",
 		Domain:              "order.example.com",
 		PollIntervalMinutes: 5,
-		NotifyEmails:        []string{"team@example.com"},
 	}
 	if err := repo.Create(ctx, s); err != nil {
 		t.Fatalf("Create: %v", err)
@@ -47,11 +46,11 @@ func TestServiceRepository_CRUD(t *testing.T) {
 	// C1: List with category filter
 	s2 := &entity.Service{
 		Name: "payment-service", Category: "backend",
-		Domain: "payment.example.com", PollIntervalMinutes: 3, NotifyEmails: []string{},
+		Domain: "payment.example.com", PollIntervalMinutes: 3,
 	}
 	s3 := &entity.Service{
 		Name: "web-app", Category: "frontend",
-		Domain: "web.example.com", PollIntervalMinutes: 5, NotifyEmails: []string{},
+		Domain: "web.example.com", PollIntervalMinutes: 5,
 	}
 	repo.Create(ctx, s2)
 	repo.Create(ctx, s3)
@@ -100,7 +99,7 @@ func TestHealthCheckRepository(t *testing.T) {
 
 	s := &entity.Service{
 		Name: "test-svc", Category: "test", Domain: "test.com",
-		PollIntervalMinutes: 5, NotifyEmails: []string{},
+		PollIntervalMinutes: 5,
 	}
 	serviceRepo.Create(ctx, s)
 

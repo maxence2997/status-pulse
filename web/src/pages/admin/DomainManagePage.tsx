@@ -10,7 +10,7 @@ export function DomainManagePage() {
   const [offset, setOffset] = useState(0)
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Domain | null>(null)
-  const [form, setForm] = useState({ domain: '', notifyEmails: '' })
+  const [form, setForm] = useState({ domain: '' })
 
   const load = () => {
     api.get<PaginatedResponse<Domain>>(`/domains?limit=${limit}&offset=${offset}`)
@@ -24,7 +24,6 @@ export function DomainManagePage() {
     e.preventDefault()
     const data = {
       domain: form.domain,
-      notify_emails: form.notifyEmails.split(',').map((s) => s.trim()).filter(Boolean),
     }
     try {
       if (editing) {
@@ -34,7 +33,7 @@ export function DomainManagePage() {
       }
       setShowForm(false)
       setEditing(null)
-      setForm({ domain: '', notifyEmails: '' })
+      setForm({ domain: '' })
       load()
     } catch (err: any) {
       alert(err.message)
@@ -53,7 +52,7 @@ export function DomainManagePage() {
 
   const startEdit = (d: Domain) => {
     setEditing(d)
-    setForm({ domain: d.Domain, notifyEmails: d.NotifyEmails.join(', ') })
+    setForm({ domain: d.Domain })
     setShowForm(true)
   }
 
@@ -62,7 +61,7 @@ export function DomainManagePage() {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">Manage Domains</h1>
         <button
-          onClick={() => { setShowForm(true); setEditing(null); setForm({ domain: '', notifyEmails: '' }) }}
+          onClick={() => { setShowForm(true); setEditing(null); setForm({ domain: '' }) }}
           className="px-4 py-2 bg-accent text-white rounded-lg text-sm hover:bg-accent-hover transition-colors"
         >
           Add Domain
@@ -77,14 +76,6 @@ export function DomainManagePage() {
               type="text" value={form.domain} onChange={(e) => setForm({ ...form, domain: e.target.value })}
               className="w-full border border-border-default rounded px-3 py-2 text-sm bg-bg-primary"
               placeholder="example.com" required
-            />
-          </div>
-          <div>
-            <label className="block text-sm text-text-secondary mb-1">Notify Emails (comma-separated)</label>
-            <input
-              type="text" value={form.notifyEmails} onChange={(e) => setForm({ ...form, notifyEmails: e.target.value })}
-              className="w-full border border-border-default rounded px-3 py-2 text-sm bg-bg-primary"
-              placeholder="alice@example.com, bob@example.com"
             />
           </div>
           <div className="flex gap-2">
@@ -103,7 +94,6 @@ export function DomainManagePage() {
           <div key={d.ID} className="px-4 py-3 flex items-center justify-between">
             <div>
               <span className="font-medium">{d.Domain}</span>
-              <span className="text-sm text-text-muted ml-2">({d.NotifyEmails.length} emails)</span>
             </div>
             <div className="flex gap-2">
               <button onClick={() => startEdit(d)} className="text-sm text-accent hover:underline">Edit</button>

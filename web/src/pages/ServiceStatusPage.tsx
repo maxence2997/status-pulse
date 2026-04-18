@@ -86,11 +86,11 @@ export function ServiceStatusPage() {
   }
 
   const getSubscription = (serviceId: string) =>
-    subscriptions.find((s) => s.ServiceID === serviceId)
+    subscriptions.find((s) => s.EntityType === 'service' && s.EntityID === serviceId)
 
   const handleSubscribe = async (serviceId: string) => {
     try {
-      await api.post('/subscriptions', { service_id: serviceId, channel: 'email' })
+      await api.post('/subscriptions', { entity_type: 'service', entity_id: serviceId, channel: 'email' })
       loadSubscriptions()
     } catch (err: any) {
       alert(err.message)

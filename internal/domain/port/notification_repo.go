@@ -11,7 +11,7 @@ type NotificationSubscriptionRepository interface {
 	Create(ctx context.Context, s *entity.NotificationSubscription) error
 	Delete(ctx context.Context, id uuid.UUID) error
 	ListByUserEmail(ctx context.Context, email string) ([]entity.NotificationSubscription, error)
-	ListByServiceID(ctx context.Context, serviceID uuid.UUID) ([]entity.NotificationSubscription, error)
+	ListByEntity(ctx context.Context, entityType string, entityID uuid.UUID) ([]entity.NotificationSubscription, error)
 }
 
 type AuditLogRepository interface {

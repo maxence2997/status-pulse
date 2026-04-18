@@ -1,7 +1,6 @@
 export interface Domain {
   ID: string
   Domain: string
-  NotifyEmails: string[]
   CreatedAt: string
   UpdatedAt: string
 }
@@ -23,7 +22,6 @@ export interface Service {
   Category: string
   Domain: string
   PollIntervalMinutes: number
-  NotifyEmails: string[]
   CreatedAt: string
   UpdatedAt: string
 }
@@ -65,7 +63,8 @@ export interface IncidentUpdate {
 export interface NotificationSubscription {
   ID: string
   UserEmail: string
-  ServiceID: string
+  EntityType: string
+  EntityID: string
   Channel: 'email' | 'google_chat' | 'telegram'
   Config: any
   CreatedAt: string

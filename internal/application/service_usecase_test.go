@@ -38,7 +38,6 @@ func TestServiceUseCase_Create_AutoCreatesDomain(t *testing.T) {
 		Category:            "backend",
 		Domain:              "order.example.com",
 		PollIntervalMinutes: 5,
-		NotifyEmails:        []string{"team@example.com"},
 	}
 	if err := uc.Create(ctx, svc, "admin@example.com"); err != nil {
 		t.Fatalf("Create: %v", err)
@@ -52,12 +51,9 @@ func TestServiceUseCase_Create_AutoCreatesDomain(t *testing.T) {
 	if domain == nil {
 		t.Fatal("expected auto-created domain, got nil")
 	}
-	if len(domain.NotifyEmails) != 1 || domain.NotifyEmails[0] != "team@example.com" {
-		t.Errorf("domain notify emails = %v, want [team@example.com]", domain.NotifyEmails)
-	}
 }
 
-func TestServiceUseCase_Create_AppendsDomainEmails(t *testing.T) {
+func TestServiceUseCase_Create_ExistingDomainNoAutoCreate(t *testing.T) {
 	tp := postgres.NewTestPool(t, testDBURL())
 	logger := zap.NewNop()
 
@@ -67,30 +63,28 @@ func TestServiceUseCase_Create_AppendsDomainEmails(t *testing.T) {
 	auditRepo := postgres.NewAuditLogRepository(tp.Pool)
 	ctx := context.Background()
 
-	// Pre-create domain with one email.
+	// Pre-create domain.
 	existingDomain := &entity.Domain{
-		Domain:       "shared.example.com",
-		NotifyEmails: []string{"existing@example.com"},
+		Domain: "shared.example.com",
 	}
 	domainRepo.Create(ctx, existingDomain)
 
 	uc := NewServiceUseCase(serviceRepo, domainRepo, hcRepo, auditRepo, logger)
 
-	// B1: Create service with new email → appended to domain.
+	// B1: Create service — domain already exists, should not fail.
 	svc := &entity.Service{
 		Name:                "payment-service",
 		Category:            "backend",
 		Domain:              "shared.example.com",
 		PollIntervalMinutes: 3,
-		NotifyEmails:        []string{"existing@example.com", "new@example.com"},
 	}
 	if err := uc.Create(ctx, svc, "admin@example.com"); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 
-	// Verify email was appended.
+	// Verify domain still exists.
 	domain, _ := domainRepo.GetByDomain(ctx, "shared.example.com")
-	if len(domain.NotifyEmails) != 2 {
-		t.Errorf("domain notify emails = %v, want 2 entries", domain.NotifyEmails)
+	if domain == nil {
+		t.Fatal("expected domain, got nil")
 	}
 }

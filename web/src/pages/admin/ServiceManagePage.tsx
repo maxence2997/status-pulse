@@ -12,7 +12,7 @@ export function ServiceManagePage() {
   const [offset, setOffset] = useState(0)
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Service | null>(null)
-  const [form, setForm] = useState({ name: '', category: '', customCategory: '', domain: '', pollInterval: '5', notifyEmails: '' })
+  const [form, setForm] = useState({ name: '', category: '', customCategory: '', domain: '', pollInterval: '5' })
 
   const isCustomCategory = form.category === '__other'
   const effectiveCategory = isCustomCategory ? form.customCategory : form.category
@@ -32,7 +32,6 @@ export function ServiceManagePage() {
       category: effectiveCategory,
       domain: form.domain,
       poll_interval_minutes: parseInt(form.pollInterval),
-      notify_emails: form.notifyEmails.split(',').map((s) => s.trim()).filter(Boolean),
     }
     try {
       if (editing) {
@@ -60,7 +59,7 @@ export function ServiceManagePage() {
   const resetForm = () => {
     setShowForm(false)
     setEditing(null)
-    setForm({ name: '', category: '', customCategory: '', domain: '', pollInterval: '5', notifyEmails: '' })
+    setForm({ name: '', category: '', customCategory: '', domain: '', pollInterval: '5' })
   }
 
   const startEdit = (s: Service) => {
@@ -72,7 +71,6 @@ export function ServiceManagePage() {
       customCategory: isPredefined ? '' : s.Category,
       domain: s.Domain,
       pollInterval: String(s.PollIntervalMinutes),
-      notifyEmails: s.NotifyEmails.join(', '),
     })
     setShowForm(true)
   }
@@ -82,7 +80,7 @@ export function ServiceManagePage() {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">Manage Services</h1>
         <button
-          onClick={() => { setShowForm(true); setEditing(null); setForm({ name: '', category: '', customCategory: '', domain: '', pollInterval: '5', notifyEmails: '' }) }}
+          onClick={() => { setShowForm(true); setEditing(null); setForm({ name: '', category: '', customCategory: '', domain: '', pollInterval: '5' }) }}
           className="px-4 py-2 bg-accent text-white rounded-lg text-sm hover:bg-accent-hover transition-colors"
         >
           Add Service
@@ -126,11 +124,6 @@ export function ServiceManagePage() {
                 {[1,2,3,5,10,15].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </div>
-          </div>
-          <div>
-            <label className="block text-sm text-text-secondary mb-1">Notify Emails (comma-separated)</label>
-            <input type="text" value={form.notifyEmails} onChange={(e) => setForm({ ...form, notifyEmails: e.target.value })}
-              className="w-full border border-border-default rounded px-3 py-2 text-sm bg-bg-primary" />
           </div>
           <div className="flex gap-2">
             <button type="submit" className="px-4 py-2 bg-accent text-white rounded text-sm hover:bg-accent-hover">

@@ -33,6 +33,7 @@ func main() {
 	certRepo := postgres.NewDomainCertCheckRepository(pool)
 	incidentRepo := postgres.NewIncidentRepository(pool)
 	updateRepo := postgres.NewIncidentUpdateRepository(pool)
+	subRepo := postgres.NewNotificationSubscriptionRepository(pool)
 
 	// ── 1. Services ──
 	fmt.Println("=== Creating services ===")
@@ -54,7 +55,7 @@ func main() {
 
 		svc := &entity.Service{
 			Name: fix.Name, Category: fix.Category, Domain: fix.Domain,
-			PollIntervalMinutes: fix.Interval, NotifyEmails: fix.Emails,
+			PollIntervalMinutes: fix.Interval,
 		}
 		if err := serviceRepo.Create(ctx, svc); err != nil {
 			fmt.Fprintf(os.Stderr, "  [error] %s: %v\n", fix.Name, err)
@@ -65,7 +66,7 @@ func main() {
 
 		// Auto-create domain.
 		if d, _ := domainRepo.GetByDomain(ctx, fix.Domain); d == nil {
-			domainRepo.Create(ctx, &entity.Domain{Domain: fix.Domain, NotifyEmails: fix.Emails})
+			domainRepo.Create(ctx, &entity.Domain{Domain: fix.Domain})
 		}
 	}
 
@@ -76,7 +77,7 @@ func main() {
 			fmt.Printf("  [skip] %s\n", fix.Domain)
 			continue
 		}
-		domainRepo.Create(ctx, &entity.Domain{Domain: fix.Domain, NotifyEmails: fix.Emails})
+		domainRepo.Create(ctx, &entity.Domain{Domain: fix.Domain})
 		fmt.Printf("  [created] %s\n", fix.Domain)
 	}
 
@@ -219,6 +220,62 @@ func main() {
 				incidentRepo.Update(ctx, incident)
 			}
 			fmt.Printf("  [seeded] %s (%s)\n", fix.Title, incident.Status)
+		}
+	}
+
+	// ── 6. Subscriptions ──
+	fmt.Println("\n=== Seeding subscriptions ===")
+
+	// Service subscriptions.
+	for idx, svc := range created {
+		if svc.ID == uuid.Nil {
+			continue
+		}
+		fix := Services[idx]
+		for _, email := range fix.SubscribeEmails {
+			sub := &entity.NotificationSubscription{
+				UserEmail:  email,
+				EntityType: "service",
+				EntityID:   svc.ID,
+				Channel:    entity.ChannelEmail,
+				Config:     []byte(`{}`),
+			}
+			if err := subRepo.Create(ctx, sub); err != nil {
+				// Likely duplicate — skip silently.
+				continue
+			}
+			fmt.Printf("  [subscribed] %s -> service:%s\n", email, svc.Name)
+		}
+	}
+
+	// Domain subscriptions.
+	domains, _, _ = domainRepo.List(ctx, 1000, 0)
+	domainEmailMap := make(map[string][]string)
+	for _, fix := range Services {
+		domainEmailMap[fix.Domain] = append(domainEmailMap[fix.Domain], fix.SubscribeEmails...)
+	}
+	for _, fix := range ExtraDomains {
+		domainEmailMap[fix.Domain] = append(domainEmailMap[fix.Domain], fix.SubscribeEmails...)
+	}
+	for _, d := range domains {
+		emails := domainEmailMap[d.Domain]
+		seen := make(map[string]bool)
+		for _, email := range emails {
+			if seen[email] {
+				continue
+			}
+			seen[email] = true
+			sub := &entity.NotificationSubscription{
+				UserEmail:  email,
+				EntityType: "domain",
+				EntityID:   d.ID,
+				Channel:    entity.ChannelEmail,
+				Config:     []byte(`{}`),
+			}
+			if err := subRepo.Create(ctx, sub); err != nil {
+				continue
+			}
+			fmt.Printf("  [subscribed] %s -> domain:%s\n", email, d.Domain)
 		}
 	}
 

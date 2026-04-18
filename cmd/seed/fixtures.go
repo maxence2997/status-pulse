@@ -11,7 +11,9 @@ type ServiceFixture struct {
 	Category string
 	Domain   string
 	Interval int // poll interval in minutes
-	Emails   []string
+
+	// SubscribeEmails lists emails that will be subscribed to this service.
+	SubscribeEmails []string
 
 	// HealthProfile controls the distribution of health check statuses.
 	// Each entry is picked randomly; repeat a status to increase its weight.
@@ -37,7 +39,7 @@ var DefaultHealthProfile = []entity.ServiceStatus{
 var Services = []ServiceFixture{
 	{
 		Name: "Order Service", Category: "backend", Domain: "order.example.com", Interval: 5,
-		Emails: []string{"team@example.com"},
+		SubscribeEmails: []string{"team@example.com"},
 		Dependencies: []entity.DependencyStatus{
 			{Name: "postgresql", Type: "database", Status: "healthy"},
 			{Name: "redis", Type: "cache", Status: "healthy"},
@@ -52,7 +54,7 @@ var Services = []ServiceFixture{
 	},
 	{
 		Name: "Payment Service", Category: "backend", Domain: "payment.example.com", Interval: 3,
-		Emails: []string{"payment@example.com"},
+		SubscribeEmails: []string{"payment@example.com"},
 		// Deliberately unhealthy profile to show variety.
 		HealthProfile: []entity.ServiceStatus{
 			entity.StatusHealthy, entity.StatusHealthy, entity.StatusHealthy,
@@ -74,7 +76,7 @@ var Services = []ServiceFixture{
 	},
 	{
 		Name: "User Service", Category: "backend", Domain: "user.example.com", Interval: 5,
-		Emails: []string{"team@example.com"},
+		SubscribeEmails: []string{"team@example.com"},
 		Dependencies: []entity.DependencyStatus{
 			{Name: "postgresql", Type: "database", Status: "healthy"},
 			{Name: "redis", Type: "cache", Status: "healthy"},
@@ -82,7 +84,7 @@ var Services = []ServiceFixture{
 	},
 	{
 		Name: "Notification Service", Category: "backend", Domain: "notify.example.com", Interval: 10,
-		Emails: []string{"team@example.com"},
+		SubscribeEmails: []string{"team@example.com"},
 		Dependencies: []entity.DependencyStatus{
 			{Name: "rabbitmq", Type: "queue", Status: "healthy"},
 			{Name: "smtp-relay", Type: "service", Status: "healthy"},
@@ -90,7 +92,7 @@ var Services = []ServiceFixture{
 	},
 	{
 		Name: "Inventory Service", Category: "backend", Domain: "inventory.example.com", Interval: 5,
-		Emails: []string{"warehouse@example.com"},
+		SubscribeEmails: []string{"warehouse@example.com"},
 		// All healthy.
 		HealthProfile: []entity.ServiceStatus{
 			entity.StatusHealthy, entity.StatusHealthy, entity.StatusHealthy,
@@ -105,7 +107,7 @@ var Services = []ServiceFixture{
 	},
 	{
 		Name: "Search Service", Category: "backend", Domain: "search.example.com", Interval: 5,
-		Emails: []string{"team@example.com"},
+		SubscribeEmails: []string{"team@example.com"},
 		Dependencies: []entity.DependencyStatus{
 			{Name: "elasticsearch", Type: "database", Status: "healthy"},
 			{Name: "redis", Type: "cache", Status: "healthy"},
@@ -113,7 +115,7 @@ var Services = []ServiceFixture{
 	},
 	{
 		Name: "Web App", Category: "frontend", Domain: "app.example.com", Interval: 5,
-		Emails: []string{"frontend@example.com"},
+		SubscribeEmails: []string{"frontend@example.com"},
 		Dependencies: []entity.DependencyStatus{
 			{Name: "api-gateway", Type: "service", Status: "healthy"},
 			{Name: "cdn", Type: "service", Status: "healthy"},
@@ -121,14 +123,14 @@ var Services = []ServiceFixture{
 	},
 	{
 		Name: "Admin Dashboard", Category: "frontend", Domain: "admin.example.com", Interval: 10,
-		Emails: []string{"admin@example.com"},
+		SubscribeEmails: []string{"admin@example.com"},
 		Dependencies: []entity.DependencyStatus{
 			{Name: "api-gateway", Type: "service", Status: "healthy"},
 		},
 	},
 	{
 		Name: "Mobile BFF", Category: "api-gateway", Domain: "mobile-api.example.com", Interval: 3,
-		Emails: []string{"mobile@example.com"},
+		SubscribeEmails: []string{"mobile@example.com"},
 		Dependencies: []entity.DependencyStatus{
 			{Name: "user-service", Type: "service", Status: "healthy"},
 			{Name: "order-service", Type: "service", Status: "healthy"},
@@ -147,7 +149,8 @@ var Services = []ServiceFixture{
 
 type DomainFixture struct {
 	Domain string
-	Emails []string
+	// SubscribeEmails lists emails that will be subscribed to this domain.
+	SubscribeEmails []string
 	// CertExpiryDays controls how many days until cert "expires" in seed data.
 	// 0 means random pick from DefaultCertExpiryDays.
 	CertExpiryDays int
@@ -157,10 +160,10 @@ var DefaultCertExpiryDays = []int{90, 60, 45, 20, 10, 5, 2}
 
 // ExtraDomains are domains not auto-created by services. Edit freely.
 var ExtraDomains = []DomainFixture{
-	{Domain: "api.example.com", Emails: []string{"ops@example.com"}, CertExpiryDays: 15},
-	{Domain: "cdn.example.com", Emails: []string{"ops@example.com"}, CertExpiryDays: 90},
-	{Domain: "auth.example.com", Emails: []string{"security@example.com"}, CertExpiryDays: 3},
-	{Domain: "staging.example.com", Emails: []string{"dev@example.com"}, CertExpiryDays: 45},
+	{Domain: "api.example.com", SubscribeEmails: []string{"ops@example.com"}, CertExpiryDays: 15},
+	{Domain: "cdn.example.com", SubscribeEmails: []string{"ops@example.com"}, CertExpiryDays: 90},
+	{Domain: "auth.example.com", SubscribeEmails: []string{"security@example.com"}, CertExpiryDays: 3},
+	{Domain: "staging.example.com", SubscribeEmails: []string{"dev@example.com"}, CertExpiryDays: 45},
 }
 
 // ─── Incidents ───────────────────────────────────────────────────────────────

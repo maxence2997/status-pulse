@@ -25,9 +25,9 @@ func (r *DomainRepository) Create(ctx context.Context, d *entity.Domain) error {
 	d.UpdatedAt = now
 
 	_, err := r.db.Exec(ctx,
-		`INSERT INTO domains (id, domain, notify_emails, created_at, updated_at)
-		 VALUES ($1, $2, $3, $4, $5)`,
-		d.ID, d.Domain, d.NotifyEmails, d.CreatedAt, d.UpdatedAt,
+		`INSERT INTO domains (id, domain, created_at, updated_at)
+		 VALUES ($1, $2, $3, $4)`,
+		d.ID, d.Domain, d.CreatedAt, d.UpdatedAt,
 	)
 	if err != nil {
 		return fmt.Errorf("insert domain: %w", err)
@@ -38,9 +38,9 @@ func (r *DomainRepository) Create(ctx context.Context, d *entity.Domain) error {
 func (r *DomainRepository) Update(ctx context.Context, d *entity.Domain) error {
 	d.UpdatedAt = time.Now()
 	tag, err := r.db.Exec(ctx,
-		`UPDATE domains SET domain = $1, notify_emails = $2, updated_at = $3
-		 WHERE id = $4`,
-		d.Domain, d.NotifyEmails, d.UpdatedAt, d.ID,
+		`UPDATE domains SET domain = $1, updated_at = $2
+		 WHERE id = $3`,
+		d.Domain, d.UpdatedAt, d.ID,
 	)
 	if err != nil {
 		return fmt.Errorf("update domain: %w", err)
@@ -65,9 +65,9 @@ func (r *DomainRepository) Delete(ctx context.Context, id uuid.UUID) error {
 func (r *DomainRepository) GetByID(ctx context.Context, id uuid.UUID) (*entity.Domain, error) {
 	d := &entity.Domain{}
 	err := r.db.QueryRow(ctx,
-		`SELECT id, domain, notify_emails, created_at, updated_at
+		`SELECT id, domain, created_at, updated_at
 		 FROM domains WHERE id = $1`, id,
-	).Scan(&d.ID, &d.Domain, &d.NotifyEmails, &d.CreatedAt, &d.UpdatedAt)
+	).Scan(&d.ID, &d.Domain, &d.CreatedAt, &d.UpdatedAt)
 	if err == pgx.ErrNoRows {
 		return nil, nil
 	}
@@ -80,9 +80,9 @@ func (r *DomainRepository) GetByID(ctx context.Context, id uuid.UUID) (*entity.D
 func (r *DomainRepository) GetByDomain(ctx context.Context, domain string) (*entity.Domain, error) {
 	d := &entity.Domain{}
 	err := r.db.QueryRow(ctx,
-		`SELECT id, domain, notify_emails, created_at, updated_at
+		`SELECT id, domain, created_at, updated_at
 		 FROM domains WHERE domain = $1`, domain,
-	).Scan(&d.ID, &d.Domain, &d.NotifyEmails, &d.CreatedAt, &d.UpdatedAt)
+	).Scan(&d.ID, &d.Domain, &d.CreatedAt, &d.UpdatedAt)
 	if err == pgx.ErrNoRows {
 		return nil, nil
 	}
@@ -100,7 +100,7 @@ func (r *DomainRepository) List(ctx context.Context, limit, offset int) ([]entit
 	}
 
 	rows, err := r.db.Query(ctx,
-		`SELECT id, domain, notify_emails, created_at, updated_at
+		`SELECT id, domain, created_at, updated_at
 		 FROM domains ORDER BY domain ASC LIMIT $1 OFFSET $2`,
 		limit, offset,
 	)
@@ -112,7 +112,7 @@ func (r *DomainRepository) List(ctx context.Context, limit, offset int) ([]entit
 	var domains []entity.Domain
 	for rows.Next() {
 		var d entity.Domain
-		if err := rows.Scan(&d.ID, &d.Domain, &d.NotifyEmails, &d.CreatedAt, &d.UpdatedAt); err != nil {
+		if err := rows.Scan(&d.ID, &d.Domain, &d.CreatedAt, &d.UpdatedAt); err != nil {
 			return nil, 0, fmt.Errorf("scan domain: %w", err)
 		}
 		domains = append(domains, d)

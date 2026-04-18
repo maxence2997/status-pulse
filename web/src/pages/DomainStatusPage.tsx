@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
+import { useAuth } from '../hooks/useAuth'
 import { CertStatusBadge } from '../components/StatusBadge'
 import { Pagination } from '../components/Pagination'
-import type { Domain, DomainCertCheck, PaginatedResponse } from '../types'
+import type { Domain, DomainCertCheck, PaginatedResponse, NotificationSubscription } from '../types'
 import type { CertDetail, CertChainItem } from '../types/cert'
 
 function formatDate(iso: string): string {
@@ -15,12 +16,21 @@ interface DomainWithCert extends Domain {
 }
 
 export function DomainStatusPage() {
+  const { email } = useAuth()
   const [domains, setDomains] = useState<DomainWithCert[]>([])
+  const [subscriptions, setSubscriptions] = useState<NotificationSubscription[]>([])
   const [total, setTotal] = useState(0)
   const [limit, setLimit] = useState(10)
   const [offset, setOffset] = useState(0)
   const [loading, setLoading] = useState(true)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+
+  const loadSubscriptions = () => {
+    if (!email) return
+    api.get<NotificationSubscription[]>('/subscriptions')
+      .then((res) => setSubscriptions(res ?? []))
+      .catch(() => setSubscriptions([]))
+  }
 
   useEffect(() => {
     setLoading(true)
@@ -43,8 +53,33 @@ export function DomainStatusPage() {
       .finally(() => setLoading(false))
   }, [limit, offset])
 
+  useEffect(() => {
+    loadSubscriptions()
+  }, [email])
+
   const toggle = (id: string) => {
     setExpandedId((prev) => (prev === id ? null : id))
+  }
+
+  const getSubscription = (domainId: string) =>
+    subscriptions.find((s) => s.EntityType === 'domain' && s.EntityID === domainId)
+
+  const handleSubscribe = async (domainId: string) => {
+    try {
+      await api.post('/subscriptions', { entity_type: 'domain', entity_id: domainId, channel: 'email' })
+      loadSubscriptions()
+    } catch (err: any) {
+      alert(err.message)
+    }
+  }
+
+  const handleUnsubscribe = async (subId: string) => {
+    try {
+      await api.del(`/subscriptions/${subId}`)
+      loadSubscriptions()
+    } catch (err: any) {
+      alert(err.message)
+    }
   }
 
   return (
@@ -64,6 +99,10 @@ export function DomainStatusPage() {
               expanded={expandedId === d.ID}
               onToggle={() => toggle(d.ID)}
               isLast={i === domains.length - 1}
+              loggedIn={!!email}
+              subscription={getSubscription(d.ID)}
+              onSubscribe={() => handleSubscribe(d.ID)}
+              onUnsubscribe={(subId) => handleUnsubscribe(subId)}
             />
           ))}
         </div>
@@ -80,11 +119,15 @@ export function DomainStatusPage() {
   )
 }
 
-function DomainRow({ domain, expanded, onToggle, isLast }: {
+function DomainRow({ domain, expanded, onToggle, isLast, loggedIn, subscription, onSubscribe, onUnsubscribe }: {
   domain: DomainWithCert
   expanded: boolean
   onToggle: () => void
   isLast: boolean
+  loggedIn: boolean
+  subscription?: NotificationSubscription
+  onSubscribe: () => void
+  onUnsubscribe: (subId: string) => void
 }) {
   const contentRef = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState(0)
@@ -177,8 +220,7 @@ function DomainRow({ domain, expanded, onToggle, isLast }: {
             {certDetail && (
               <>
                 {/* Connection info */}
-                <div className="grid grid-cols-6 gap-3 text-sm mb-4">
-                  <InfoCell label="Expires" value={certDetail.chain[0] ? formatDate(certDetail.chain[0].not_after) : '—'} />
+                <div className="grid grid-cols-5 gap-3 text-sm mb-4">
                   <InfoCell label="IP" value={certDetail.ip} mono />
                   <InfoCell label="Protocol" value={certDetail.protocol} mono />
                   <InfoCell label="Cipher" value={certDetail.cipher_suite} mono className="col-span-2" />
@@ -199,6 +241,17 @@ function DomainRow({ domain, expanded, onToggle, isLast }: {
               </>
             )}
 
+            {/* Subscribe / Unsubscribe button */}
+            {loggedIn && (
+              <div className="mt-4 pt-3 border-t border-border-subtle">
+                <SubscribeButton
+                  subscribed={!!subscription}
+                  onSubscribe={onSubscribe}
+                  onUnsubscribe={() => subscription && onUnsubscribe(subscription.ID)}
+                />
+              </div>
+            )}
+
           </div>
         </div>
       </div>
@@ -212,6 +265,72 @@ function InfoCell({ label, value, mono, className }: { label: string; value: str
       <span className="text-text-muted text-xs block">{label}</span>
       <span className={`text-xs ${mono ? 'font-mono' : ''}`}>{value}</span>
     </div>
+  )
+}
+
+function SubscribeButton({ subscribed, onSubscribe, onUnsubscribe }: {
+  subscribed: boolean
+  onSubscribe: () => void
+  onUnsubscribe: () => void
+}) {
+  const [hovering, setHovering] = useState(false)
+  const [animating, setAnimating] = useState(false)
+
+  const handleClick = () => {
+    setAnimating(true)
+    setTimeout(() => setAnimating(false), 300)
+    if (subscribed) {
+      onUnsubscribe()
+    } else {
+      onSubscribe()
+    }
+  }
+
+  if (subscribed) {
+    return (
+      <button
+        onClick={handleClick}
+        onMouseEnter={() => setHovering(true)}
+        onMouseLeave={() => setHovering(false)}
+        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-full border transition-all duration-200 ${
+          animating ? 'scale-95' : ''
+        } ${
+          hovering
+            ? 'border-red-300 bg-red-50 text-red-600'
+            : 'border-accent/30 bg-accent/5 text-accent'
+        }`}
+      >
+        {hovering ? (
+          <>
+            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+            Unsubscribe
+          </>
+        ) : (
+          <>
+            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            Subscribed
+          </>
+        )}
+      </button>
+    )
+  }
+
+  return (
+    <button
+      onClick={handleClick}
+      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-full bg-accent text-white hover:bg-accent-hover transition-all duration-200 ${
+        animating ? 'scale-95' : ''
+      }`}
+    >
+      <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+      </svg>
+      Subscribe
+    </button>
   )
 }
 

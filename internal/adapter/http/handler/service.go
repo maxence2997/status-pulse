@@ -82,11 +82,10 @@ func (h *ServiceHandler) GetHealthChecks(c *gin.Context) {
 
 func (h *ServiceHandler) Create(c *gin.Context) {
 	var req struct {
-		Name                string   `json:"name"`
-		Category            string   `json:"category"`
-		Domain              string   `json:"domain"`
-		PollIntervalMinutes int      `json:"poll_interval_minutes"`
-		NotifyEmails        []string `json:"notify_emails"`
+		Name                string `json:"name"`
+		Category            string `json:"category"`
+		Domain              string `json:"domain"`
+		PollIntervalMinutes int    `json:"poll_interval_minutes"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
@@ -110,10 +109,6 @@ func (h *ServiceHandler) Create(c *gin.Context) {
 		Category:            req.Category,
 		Domain:              req.Domain,
 		PollIntervalMinutes: req.PollIntervalMinutes,
-		NotifyEmails:        req.NotifyEmails,
-	}
-	if svc.NotifyEmails == nil {
-		svc.NotifyEmails = []string{}
 	}
 
 	email := middleware.UserEmailFromContext(c)
@@ -133,11 +128,10 @@ func (h *ServiceHandler) Update(c *gin.Context) {
 	}
 
 	var req struct {
-		Name                string   `json:"name"`
-		Category            string   `json:"category"`
-		Domain              string   `json:"domain"`
-		PollIntervalMinutes int      `json:"poll_interval_minutes"`
-		NotifyEmails        []string `json:"notify_emails"`
+		Name                string `json:"name"`
+		Category            string `json:"category"`
+		Domain              string `json:"domain"`
+		PollIntervalMinutes int    `json:"poll_interval_minutes"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
@@ -150,10 +144,6 @@ func (h *ServiceHandler) Update(c *gin.Context) {
 		Category:            req.Category,
 		Domain:              req.Domain,
 		PollIntervalMinutes: req.PollIntervalMinutes,
-		NotifyEmails:        req.NotifyEmails,
-	}
-	if svc.NotifyEmails == nil {
-		svc.NotifyEmails = []string{}
 	}
 
 	email := middleware.UserEmailFromContext(c)

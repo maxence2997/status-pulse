@@ -35,21 +35,27 @@ func (h *SubscriptionHandler) List(c *gin.Context) {
 
 func (h *SubscriptionHandler) Create(c *gin.Context) {
 	var req struct {
-		ServiceID uuid.UUID                  `json:"service_id"`
-		Channel   entity.NotificationChannel `json:"channel"`
-		Config    json.RawMessage            `json:"config"`
+		EntityType string                     `json:"entity_type"`
+		EntityID   uuid.UUID                  `json:"entity_id"`
+		Channel    entity.NotificationChannel `json:"channel"`
+		Config     json.RawMessage            `json:"config"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 		return
 	}
+	if req.EntityType == "" || req.EntityID == uuid.Nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "entity_type and entity_id are required"})
+		return
+	}
 
 	email := middleware.UserEmailFromContext(c)
 	sub := &entity.NotificationSubscription{
-		UserEmail: email,
-		ServiceID: req.ServiceID,
-		Channel:   req.Channel,
-		Config:    req.Config,
+		UserEmail:  email,
+		EntityType: req.EntityType,
+		EntityID:   req.EntityID,
+		Channel:    req.Channel,
+		Config:     req.Config,
 	}
 	if sub.Config == nil {
 		sub.Config = json.RawMessage(`{}`)

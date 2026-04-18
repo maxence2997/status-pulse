@@ -24,9 +24,9 @@ func (r *NotificationSubscriptionRepository) Create(ctx context.Context, s *enti
 	}
 
 	_, err := r.db.Exec(ctx,
-		`INSERT INTO notification_subscriptions (id, user_email, service_id, channel, config, created_at)
-		 VALUES ($1, $2, $3, $4, $5, $6)`,
-		s.ID, s.UserEmail, s.ServiceID, s.Channel, s.Config, s.CreatedAt,
+		`INSERT INTO notification_subscriptions (id, user_email, entity_type, entity_id, channel, config, created_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		s.ID, s.UserEmail, s.EntityType, s.EntityID, s.Channel, s.Config, s.CreatedAt,
 	)
 	if err != nil {
 		return fmt.Errorf("insert notification subscription: %w", err)
@@ -47,7 +47,7 @@ func (r *NotificationSubscriptionRepository) Delete(ctx context.Context, id uuid
 
 func (r *NotificationSubscriptionRepository) ListByUserEmail(ctx context.Context, email string) ([]entity.NotificationSubscription, error) {
 	rows, err := r.db.Query(ctx,
-		`SELECT id, user_email, service_id, channel, config, created_at
+		`SELECT id, user_email, entity_type, entity_id, channel, config, created_at
 		 FROM notification_subscriptions WHERE user_email = $1
 		 ORDER BY created_at DESC`, email,
 	)
@@ -59,7 +59,7 @@ func (r *NotificationSubscriptionRepository) ListByUserEmail(ctx context.Context
 	var subs []entity.NotificationSubscription
 	for rows.Next() {
 		var s entity.NotificationSubscription
-		if err := rows.Scan(&s.ID, &s.UserEmail, &s.ServiceID, &s.Channel, &s.Config, &s.CreatedAt); err != nil {
+		if err := rows.Scan(&s.ID, &s.UserEmail, &s.EntityType, &s.EntityID, &s.Channel, &s.Config, &s.CreatedAt); err != nil {
 			return nil, fmt.Errorf("scan subscription: %w", err)
 		}
 		subs = append(subs, s)
@@ -67,21 +67,21 @@ func (r *NotificationSubscriptionRepository) ListByUserEmail(ctx context.Context
 	return subs, nil
 }
 
-func (r *NotificationSubscriptionRepository) ListByServiceID(ctx context.Context, serviceID uuid.UUID) ([]entity.NotificationSubscription, error) {
+func (r *NotificationSubscriptionRepository) ListByEntity(ctx context.Context, entityType string, entityID uuid.UUID) ([]entity.NotificationSubscription, error) {
 	rows, err := r.db.Query(ctx,
-		`SELECT id, user_email, service_id, channel, config, created_at
-		 FROM notification_subscriptions WHERE service_id = $1
-		 ORDER BY created_at DESC`, serviceID,
+		`SELECT id, user_email, entity_type, entity_id, channel, config, created_at
+		 FROM notification_subscriptions WHERE entity_type = $1 AND entity_id = $2
+		 ORDER BY created_at DESC`, entityType, entityID,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("list subscriptions by service: %w", err)
+		return nil, fmt.Errorf("list subscriptions by entity: %w", err)
 	}
 	defer rows.Close()
 
 	var subs []entity.NotificationSubscription
 	for rows.Next() {
 		var s entity.NotificationSubscription
-		if err := rows.Scan(&s.ID, &s.UserEmail, &s.ServiceID, &s.Channel, &s.Config, &s.CreatedAt); err != nil {
+		if err := rows.Scan(&s.ID, &s.UserEmail, &s.EntityType, &s.EntityID, &s.Channel, &s.Config, &s.CreatedAt); err != nil {
 			return nil, fmt.Errorf("scan subscription: %w", err)
 		}
 		subs = append(subs, s)

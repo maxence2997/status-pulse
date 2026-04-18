@@ -257,15 +257,15 @@ const ALL_HEALTHY: ServiceStatus[] = ['healthy', 'healthy', 'healthy', 'healthy'
 // ─── Services ────────────────────────────────────────────────────────────────
 
 export const mockServices: Service[] = [
-  { ID: 'svc-1', Name: 'Order Service', Category: 'backend', Domain: 'order.example.com', PollIntervalMinutes: 5, NotifyEmails: ['team@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'svc-2', Name: 'Payment Service', Category: 'backend', Domain: 'payment.example.com', PollIntervalMinutes: 3, NotifyEmails: ['payment@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'svc-3', Name: 'User Service', Category: 'backend', Domain: 'user.example.com', PollIntervalMinutes: 5, NotifyEmails: ['team@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'svc-4', Name: 'Notification Service', Category: 'backend', Domain: 'notify.example.com', PollIntervalMinutes: 10, NotifyEmails: ['team@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'svc-5', Name: 'Inventory Service', Category: 'backend', Domain: 'inventory.example.com', PollIntervalMinutes: 5, NotifyEmails: ['warehouse@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'svc-6', Name: 'Search Service', Category: 'backend', Domain: 'search.example.com', PollIntervalMinutes: 5, NotifyEmails: ['team@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'svc-7', Name: 'Web App', Category: 'frontend', Domain: 'app.example.com', PollIntervalMinutes: 5, NotifyEmails: ['frontend@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'svc-8', Name: 'Admin Dashboard', Category: 'frontend', Domain: 'admin.example.com', PollIntervalMinutes: 10, NotifyEmails: ['admin@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'svc-9', Name: 'Mobile BFF', Category: 'api-gateway', Domain: 'mobile-api.example.com', PollIntervalMinutes: 3, NotifyEmails: ['mobile@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'svc-1', Name: 'Order Service', Category: 'backend', Domain: 'order.example.com', PollIntervalMinutes: 5, CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'svc-2', Name: 'Payment Service', Category: 'backend', Domain: 'payment.example.com', PollIntervalMinutes: 3, CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'svc-3', Name: 'User Service', Category: 'backend', Domain: 'user.example.com', PollIntervalMinutes: 5, CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'svc-4', Name: 'Notification Service', Category: 'backend', Domain: 'notify.example.com', PollIntervalMinutes: 10, CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'svc-5', Name: 'Inventory Service', Category: 'backend', Domain: 'inventory.example.com', PollIntervalMinutes: 5, CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'svc-6', Name: 'Search Service', Category: 'backend', Domain: 'search.example.com', PollIntervalMinutes: 5, CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'svc-7', Name: 'Web App', Category: 'frontend', Domain: 'app.example.com', PollIntervalMinutes: 5, CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'svc-8', Name: 'Admin Dashboard', Category: 'frontend', Domain: 'admin.example.com', PollIntervalMinutes: 10, CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'svc-9', Name: 'Mobile BFF', Category: 'api-gateway', Domain: 'mobile-api.example.com', PollIntervalMinutes: 3, CreatedAt: ago(10000), UpdatedAt: ago(10000) },
 ]
 
 const healthProfiles: Record<string, ServiceStatus[]> = {
@@ -287,15 +287,15 @@ export const mockHealthChecks: Record<string, HealthCheck[]> = Object.fromEntrie
 // ─── Domains ─────────────────────────────────────────────────────────────────
 
 export const mockDomains: Domain[] = [
-  { ID: 'dom-1', Domain: 'order.example.com', NotifyEmails: ['team@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'dom-2', Domain: 'payment.example.com', NotifyEmails: ['payment@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'dom-3', Domain: 'user.example.com', NotifyEmails: ['team@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'dom-4', Domain: 'admin.example.com', NotifyEmails: ['admin@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'dom-5', Domain: 'api.example.com', NotifyEmails: ['ops@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'dom-6', Domain: 'cdn.example.com', NotifyEmails: ['ops@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'dom-7', Domain: 'auth.example.com', NotifyEmails: ['security@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'dom-8', Domain: 'app.example.com', NotifyEmails: ['frontend@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
-  { ID: 'dom-9', Domain: 'staging.example.com', NotifyEmails: ['dev@example.com'], CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'dom-1', Domain: 'order.example.com', CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'dom-2', Domain: 'payment.example.com', CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'dom-3', Domain: 'user.example.com', CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'dom-4', Domain: 'admin.example.com', CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'dom-5', Domain: 'api.example.com', CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'dom-6', Domain: 'cdn.example.com', CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'dom-7', Domain: 'auth.example.com', CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'dom-8', Domain: 'app.example.com', CreatedAt: ago(10000), UpdatedAt: ago(10000) },
+  { ID: 'dom-9', Domain: 'staging.example.com', CreatedAt: ago(10000), UpdatedAt: ago(10000) },
 ]
 
 export const mockCertChecks: Record<string, DomainCertCheck[]> = {
@@ -397,7 +397,9 @@ export const mockIncidentUpdates: Record<string, IncidentUpdate[]> = {
 // ─── Subscriptions ───────────────────────────────────────────────────────────
 
 export const mockSubscriptions: NotificationSubscription[] = [
-  { ID: 'sub-1', UserEmail: 'admin@example.com', ServiceID: 'svc-1', Channel: 'email', Config: {}, CreatedAt: ago(5000) },
-  { ID: 'sub-2', UserEmail: 'admin@example.com', ServiceID: 'svc-2', Channel: 'google_chat', Config: {}, CreatedAt: ago(4000) },
-  { ID: 'sub-3', UserEmail: 'admin@example.com', ServiceID: 'svc-9', Channel: 'telegram', Config: {}, CreatedAt: ago(3000) },
+  { ID: 'sub-1', UserEmail: 'admin@example.com', EntityType: 'service', EntityID: 'svc-1', Channel: 'email', Config: {}, CreatedAt: ago(5000) },
+  { ID: 'sub-2', UserEmail: 'admin@example.com', EntityType: 'service', EntityID: 'svc-2', Channel: 'google_chat', Config: {}, CreatedAt: ago(4000) },
+  { ID: 'sub-3', UserEmail: 'admin@example.com', EntityType: 'service', EntityID: 'svc-9', Channel: 'telegram', Config: {}, CreatedAt: ago(3000) },
+  { ID: 'sub-4', UserEmail: 'admin@example.com', EntityType: 'domain', EntityID: 'dom-1', Channel: 'email', Config: {}, CreatedAt: ago(2000) },
+  { ID: 'sub-5', UserEmail: 'admin@example.com', EntityType: 'domain', EntityID: 'dom-7', Channel: 'email', Config: {}, CreatedAt: ago(1000) },
 ]

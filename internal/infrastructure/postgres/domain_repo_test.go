@@ -15,8 +15,7 @@ func TestDomainRepository_CRUD(t *testing.T) {
 
 	// A1: Create
 	d := &entity.Domain{
-		Domain:       "example.com",
-		NotifyEmails: []string{"alice@example.com"},
+		Domain: "example.com",
 	}
 	if err := repo.Create(ctx, d); err != nil {
 		t.Fatalf("Create: %v", err)
@@ -53,17 +52,17 @@ func TestDomainRepository_CRUD(t *testing.T) {
 	}
 
 	// B1: Update
-	d.NotifyEmails = []string{"alice@example.com", "bob@example.com"}
+	d.Domain = "updated-example.com"
 	if err := repo.Update(ctx, d); err != nil {
 		t.Fatalf("Update: %v", err)
 	}
 	got, _ = repo.GetByID(ctx, d.ID)
-	if len(got.NotifyEmails) != 2 {
-		t.Errorf("NotifyEmails length = %d, want 2", len(got.NotifyEmails))
+	if got.Domain != "updated-example.com" {
+		t.Errorf("Domain = %q, want %q", got.Domain, "updated-example.com")
 	}
 
 	// C1: List
-	d2 := &entity.Domain{Domain: "another.com", NotifyEmails: []string{}}
+	d2 := &entity.Domain{Domain: "another.com"}
 	repo.Create(ctx, d2)
 	domains, total, err := repo.List(ctx, 10, 0)
 	if err != nil {
@@ -92,7 +91,7 @@ func TestDomainCertCheckRepository(t *testing.T) {
 	checkRepo := NewDomainCertCheckRepository(pool)
 	ctx := context.Background()
 
-	d := &entity.Domain{Domain: "cert-test.com", NotifyEmails: []string{}}
+	d := &entity.Domain{Domain: "cert-test.com"}
 	domainRepo.Create(ctx, d)
 
 	// A1: Create cert check
@@ -134,7 +133,7 @@ func TestDomainCertNotificationRepository(t *testing.T) {
 	notifRepo := NewDomainCertNotificationRepository(pool)
 	ctx := context.Background()
 
-	d := &entity.Domain{Domain: "notif-test.com", NotifyEmails: []string{}}
+	d := &entity.Domain{Domain: "notif-test.com"}
 	domainRepo.Create(ctx, d)
 
 	// A1: ExistsByDomainAndDays — false initially

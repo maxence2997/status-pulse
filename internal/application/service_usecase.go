@@ -69,38 +69,12 @@ func (uc *ServiceUseCase) linkDomain(ctx context.Context, s *entity.Service, act
 	if existing == nil {
 		// Create new domain monitoring entry.
 		d := &entity.Domain{
-			Domain:       s.Domain,
-			NotifyEmails: s.NotifyEmails,
+			Domain: s.Domain,
 		}
 		if err := uc.domainRepo.Create(ctx, d); err != nil {
 			return fmt.Errorf("auto-create domain: %w", err)
 		}
 		uc.logger.Info("auto-created domain monitoring",
-			zap.String("domain", s.Domain),
-			zap.String("triggered_by", s.Name),
-			zap.String("actor", actorEmail),
-		)
-		return nil
-	}
-
-	// Append missing notify emails.
-	emailSet := make(map[string]bool)
-	for _, e := range existing.NotifyEmails {
-		emailSet[e] = true
-	}
-	var added bool
-	for _, e := range s.NotifyEmails {
-		if !emailSet[e] {
-			existing.NotifyEmails = append(existing.NotifyEmails, e)
-			emailSet[e] = true
-			added = true
-		}
-	}
-	if added {
-		if err := uc.domainRepo.Update(ctx, existing); err != nil {
-			return fmt.Errorf("append domain notify emails: %w", err)
-		}
-		uc.logger.Info("appended notify emails to domain",
 			zap.String("domain", s.Domain),
 			zap.String("triggered_by", s.Name),
 			zap.String("actor", actorEmail),

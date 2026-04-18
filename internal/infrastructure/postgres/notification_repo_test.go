@@ -17,16 +17,17 @@ func TestNotificationSubscriptionRepository(t *testing.T) {
 
 	s := &entity.Service{
 		Name: "sub-test-svc", Category: "test", Domain: "sub.com",
-		PollIntervalMinutes: 5, NotifyEmails: []string{},
+		PollIntervalMinutes: 5,
 	}
 	serviceRepo.Create(ctx, s)
 
 	// A1: Create subscription
 	sub := &entity.NotificationSubscription{
-		UserEmail: "alice@example.com",
-		ServiceID: s.ID,
-		Channel:   entity.ChannelEmail,
-		Config:    json.RawMessage(`{}`),
+		UserEmail:  "alice@example.com",
+		EntityType: "service",
+		EntityID:   s.ID,
+		Channel:    entity.ChannelEmail,
+		Config:     json.RawMessage(`{}`),
 	}
 	if err := subRepo.Create(ctx, sub); err != nil {
 		t.Fatalf("Create: %v", err)
@@ -40,14 +41,26 @@ func TestNotificationSubscriptionRepository(t *testing.T) {
 	if len(subs) != 1 {
 		t.Errorf("subs length = %d, want 1", len(subs))
 	}
+	if subs[0].EntityType != "service" {
+		t.Errorf("EntityType = %q, want %q", subs[0].EntityType, "service")
+	}
 
-	// A3: ListByServiceID
-	subs, err = subRepo.ListByServiceID(ctx, s.ID)
+	// A3: ListByEntity
+	subs, err = subRepo.ListByEntity(ctx, "service", s.ID)
 	if err != nil {
-		t.Fatalf("ListByService: %v", err)
+		t.Fatalf("ListByEntity: %v", err)
 	}
 	if len(subs) != 1 {
 		t.Errorf("subs length = %d, want 1", len(subs))
+	}
+
+	// A4: ListByEntity with different type returns empty
+	subs, err = subRepo.ListByEntity(ctx, "domain", s.ID)
+	if err != nil {
+		t.Fatalf("ListByEntity domain: %v", err)
+	}
+	if len(subs) != 0 {
+		t.Errorf("subs length = %d, want 0", len(subs))
 	}
 
 	// B1: Delete

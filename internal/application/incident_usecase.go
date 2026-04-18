@@ -93,7 +93,7 @@ func (uc *IncidentUseCase) ListActive(ctx context.Context) ([]entity.Incident, e
 
 func (uc *IncidentUseCase) notifySubscribers(ctx context.Context, incident *entity.Incident, message string) {
 	for _, sid := range incident.ServiceIDs {
-		subs, err := uc.subRepo.ListByServiceID(ctx, sid)
+		subs, err := uc.subRepo.ListByEntity(ctx, "service", sid)
 		if err != nil {
 			uc.logger.Error("list subscribers for notification",
 				zap.String("service_id", sid.String()),

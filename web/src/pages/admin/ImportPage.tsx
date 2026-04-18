@@ -24,8 +24,8 @@ export function ImportPage() {
       <h1 className="text-2xl font-semibold mb-6">Bulk Import</h1>
 
       <div className="grid grid-cols-2 gap-6 mb-6">
-        <ImportCard title="Import Services" description="CSV: name, category, domain, poll_interval_minutes, notify_emails (;-separated)" onUpload={(f) => handleUpload('services', f)} loading={loading} />
-        <ImportCard title="Import Domains" description="CSV: domain, notify_emails (;-separated)" onUpload={(f) => handleUpload('domains', f)} loading={loading} />
+        <ImportCard title="Import Services" description="CSV: name, category, domain, poll_interval_minutes" onUpload={(f) => handleUpload('services', f)} loading={loading} />
+        <ImportCard title="Import Domains" description="CSV: domain" onUpload={(f) => handleUpload('domains', f)} loading={loading} />
       </div>
 
       {result && (

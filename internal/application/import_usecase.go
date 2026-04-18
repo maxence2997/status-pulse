@@ -48,7 +48,7 @@ type ImportError struct {
 	Reason string `json:"reason"`
 }
 
-// ImportServicesCSV parses a CSV with columns: name, category, domain, poll_interval_minutes, notify_emails (semicolon-separated).
+// ImportServicesCSV parses a CSV with columns: name, category, domain, poll_interval_minutes.
 func (uc *ImportUseCase) ImportServicesCSV(ctx context.Context, reader io.Reader, actorEmail string) (*ImportResult, error) {
 	r := csv.NewReader(reader)
 	result := &ImportResult{}
@@ -71,9 +71,9 @@ func (uc *ImportUseCase) ImportServicesCSV(ctx context.Context, reader io.Reader
 			continue
 		}
 
-		if len(record) < 5 {
+		if len(record) < 4 {
 			result.Failed++
-			result.Errors = append(result.Errors, ImportError{Row: row, Reason: "expected at least 5 columns"})
+			result.Errors = append(result.Errors, ImportError{Row: row, Reason: "expected at least 4 columns"})
 			continue
 		}
 
@@ -84,13 +84,11 @@ func (uc *ImportUseCase) ImportServicesCSV(ctx context.Context, reader io.Reader
 			continue
 		}
 
-		emails := splitEmails(record[4])
 		svc := &entity.Service{
 			Name:                strings.TrimSpace(record[0]),
 			Category:            strings.TrimSpace(record[1]),
 			Domain:              strings.TrimSpace(record[2]),
 			PollIntervalMinutes: interval,
-			NotifyEmails:        emails,
 		}
 
 		if err := uc.serviceUC.Create(ctx, svc, actorEmail); err != nil {
@@ -107,11 +105,10 @@ func (uc *ImportUseCase) ImportServicesCSV(ctx context.Context, reader io.Reader
 // ImportServicesJSON parses a JSON array of service objects.
 func (uc *ImportUseCase) ImportServicesJSON(ctx context.Context, reader io.Reader, actorEmail string) (*ImportResult, error) {
 	var services []struct {
-		Name                string   `json:"name"`
-		Category            string   `json:"category"`
-		Domain              string   `json:"domain"`
-		PollIntervalMinutes int      `json:"poll_interval_minutes"`
-		NotifyEmails        []string `json:"notify_emails"`
+		Name                string `json:"name"`
+		Category            string `json:"category"`
+		Domain              string `json:"domain"`
+		PollIntervalMinutes int    `json:"poll_interval_minutes"`
 	}
 
 	if err := json.NewDecoder(reader).Decode(&services); err != nil {
@@ -125,7 +122,6 @@ func (uc *ImportUseCase) ImportServicesJSON(ctx context.Context, reader io.Reade
 			Category:            s.Category,
 			Domain:              s.Domain,
 			PollIntervalMinutes: s.PollIntervalMinutes,
-			NotifyEmails:        s.NotifyEmails,
 		}
 		if err := uc.serviceUC.Create(ctx, svc, actorEmail); err != nil {
 			result.Failed++
@@ -138,7 +134,7 @@ func (uc *ImportUseCase) ImportServicesJSON(ctx context.Context, reader io.Reade
 	return result, nil
 }
 
-// ImportDomainsCSV parses a CSV with columns: domain, notify_emails (semicolon-separated).
+// ImportDomainsCSV parses a CSV with columns: domain.
 func (uc *ImportUseCase) ImportDomainsCSV(ctx context.Context, reader io.Reader, actorEmail string) (*ImportResult, error) {
 	r := csv.NewReader(reader)
 	result := &ImportResult{}
@@ -160,9 +156,9 @@ func (uc *ImportUseCase) ImportDomainsCSV(ctx context.Context, reader io.Reader,
 			continue
 		}
 
-		if len(record) < 2 {
+		if len(record) < 1 {
 			result.Failed++
-			result.Errors = append(result.Errors, ImportError{Row: row, Reason: "expected at least 2 columns"})
+			result.Errors = append(result.Errors, ImportError{Row: row, Reason: "expected at least 1 column"})
 			continue
 		}
 
@@ -181,8 +177,7 @@ func (uc *ImportUseCase) ImportDomainsCSV(ctx context.Context, reader io.Reader,
 		}
 
 		d := &entity.Domain{
-			Domain:       domainName,
-			NotifyEmails: splitEmails(record[1]),
+			Domain: domainName,
 		}
 		if err := uc.domainRepo.Create(ctx, d); err != nil {
 			result.Failed++
@@ -208,8 +203,7 @@ func (uc *ImportUseCase) ImportDomainsCSV(ctx context.Context, reader io.Reader,
 // ImportDomainsJSON parses a JSON array of domain objects.
 func (uc *ImportUseCase) ImportDomainsJSON(ctx context.Context, reader io.Reader, actorEmail string) (*ImportResult, error) {
 	var domains []struct {
-		Domain       string   `json:"domain"`
-		NotifyEmails []string `json:"notify_emails"`
+		Domain string `json:"domain"`
 	}
 
 	if err := json.NewDecoder(reader).Decode(&domains); err != nil {
@@ -230,8 +224,7 @@ func (uc *ImportUseCase) ImportDomainsJSON(ctx context.Context, reader io.Reader
 		}
 
 		d := &entity.Domain{
-			Domain:       item.Domain,
-			NotifyEmails: item.NotifyEmails,
+			Domain: item.Domain,
 		}
 		if err := uc.domainRepo.Create(ctx, d); err != nil {
 			result.Failed++
@@ -254,14 +247,3 @@ func (uc *ImportUseCase) ImportDomainsJSON(ctx context.Context, reader io.Reader
 	return result, nil
 }
 
-func splitEmails(s string) []string {
-	parts := strings.Split(s, ";")
-	var emails []string
-	for _, p := range parts {
-		trimmed := strings.TrimSpace(p)
-		if trimmed != "" {
-			emails = append(emails, trimmed)
-		}
-	}
-	return emails
-}

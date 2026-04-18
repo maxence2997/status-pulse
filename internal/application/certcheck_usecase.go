@@ -16,6 +16,7 @@ type CertCheckUseCase struct {
 	certChecker   port.CertChecker
 	certCheckRepo port.DomainCertCheckRepository
 	certNotifRepo port.DomainCertNotificationRepository
+	subRepo       port.NotificationSubscriptionRepository
 	notifier      port.Notifier
 	logger        *zap.Logger
 }
@@ -24,6 +25,7 @@ func NewCertCheckUseCase(
 	certChecker port.CertChecker,
 	certCheckRepo port.DomainCertCheckRepository,
 	certNotifRepo port.DomainCertNotificationRepository,
+	subRepo port.NotificationSubscriptionRepository,
 	notifier port.Notifier,
 	logger *zap.Logger,
 ) *CertCheckUseCase {
@@ -31,6 +33,7 @@ func NewCertCheckUseCase(
 		certChecker:   certChecker,
 		certCheckRepo: certCheckRepo,
 		certNotifRepo: certNotifRepo,
+		subRepo:       subRepo,
 		notifier:      notifier,
 		logger:        logger,
 	}
@@ -75,28 +78,35 @@ func (uc *CertCheckUseCase) Execute(ctx context.Context, d *entity.Domain) (*ent
 		}
 
 		due := domainsvc.DueThresholds(*result.ExpiresAt, now, alreadyNotified)
-		for _, threshold := range due {
-			for _, email := range d.NotifyEmails {
-				if err := uc.notifier.Send(ctx, port.Notification{
-					Channel: "email",
-					To:      email,
-					Subject: fmt.Sprintf("Certificate expiring: %s (%d days)", d.Domain, threshold),
-					Body:    fmt.Sprintf("The TLS certificate for %s expires in %d days (at %s).", d.Domain, threshold, result.ExpiresAt.Format(time.RFC3339)),
-				}); err != nil {
-					uc.logger.Error("send cert notification",
-						zap.String("domain", d.Domain),
-						zap.String("email", email),
-						zap.Error(err),
-					)
-				}
+		if len(due) > 0 {
+			subs, err := uc.subRepo.ListByEntity(ctx, "domain", d.ID)
+			if err != nil {
+				uc.logger.Error("list domain subscribers", zap.String("domain", d.Domain), zap.Error(err))
 			}
 
-			// Record that we notified for this threshold.
-			if err := uc.certNotifRepo.Create(ctx, &entity.DomainCertNotification{
-				DomainID:   d.ID,
-				DaysBefore: threshold,
-			}); err != nil {
-				uc.logger.Error("record cert notification", zap.Error(err))
+			for _, threshold := range due {
+				for _, sub := range subs {
+					if err := uc.notifier.Send(ctx, port.Notification{
+						Channel: string(sub.Channel),
+						To:      sub.UserEmail,
+						Subject: fmt.Sprintf("Certificate expiring: %s (%d days)", d.Domain, threshold),
+						Body:    fmt.Sprintf("The TLS certificate for %s expires in %d days (at %s).", d.Domain, threshold, result.ExpiresAt.Format(time.RFC3339)),
+					}); err != nil {
+						uc.logger.Error("send cert notification",
+							zap.String("domain", d.Domain),
+							zap.String("email", sub.UserEmail),
+							zap.Error(err),
+						)
+					}
+				}
+
+				// Record that we notified for this threshold.
+				if err := uc.certNotifRepo.Create(ctx, &entity.DomainCertNotification{
+					DomainID:   d.ID,
+					DaysBefore: threshold,
+				}); err != nil {
+					uc.logger.Error("record cert notification", zap.Error(err))
+				}
 			}
 		}
 	}

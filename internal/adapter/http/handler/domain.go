@@ -55,8 +55,7 @@ func (h *DomainHandler) GetByID(c *gin.Context) {
 
 func (h *DomainHandler) Create(c *gin.Context) {
 	var req struct {
-		Domain       string   `json:"domain"`
-		NotifyEmails []string `json:"notify_emails"`
+		Domain string `json:"domain"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
@@ -68,11 +67,7 @@ func (h *DomainHandler) Create(c *gin.Context) {
 	}
 
 	d := &entity.Domain{
-		Domain:       req.Domain,
-		NotifyEmails: req.NotifyEmails,
-	}
-	if d.NotifyEmails == nil {
-		d.NotifyEmails = []string{}
+		Domain: req.Domain,
 	}
 
 	email := middleware.UserEmailFromContext(c)
@@ -92,8 +87,7 @@ func (h *DomainHandler) Update(c *gin.Context) {
 	}
 
 	var req struct {
-		Domain       string   `json:"domain"`
-		NotifyEmails []string `json:"notify_emails"`
+		Domain string `json:"domain"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
@@ -101,12 +95,8 @@ func (h *DomainHandler) Update(c *gin.Context) {
 	}
 
 	d := &entity.Domain{
-		ID:           id,
-		Domain:       req.Domain,
-		NotifyEmails: req.NotifyEmails,
-	}
-	if d.NotifyEmails == nil {
-		d.NotifyEmails = []string{}
+		ID:     id,
+		Domain: req.Domain,
 	}
 
 	email := middleware.UserEmailFromContext(c)

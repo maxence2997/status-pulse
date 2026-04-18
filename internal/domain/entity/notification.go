@@ -16,10 +16,11 @@ const (
 )
 
 type NotificationSubscription struct {
-	ID        uuid.UUID
-	UserEmail string
-	ServiceID uuid.UUID
-	Channel   NotificationChannel
-	Config    json.RawMessage
-	CreatedAt time.Time
+	ID         uuid.UUID
+	UserEmail  string
+	EntityType string
+	EntityID   uuid.UUID
+	Channel    NotificationChannel
+	Config     json.RawMessage
+	CreatedAt  time.Time
 }

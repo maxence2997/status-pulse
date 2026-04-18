@@ -36,7 +36,6 @@ type Service struct {
 	Category            string
 	Domain              string
 	PollIntervalMinutes int
-	NotifyEmails        []string
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
 }
