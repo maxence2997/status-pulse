@@ -201,6 +201,38 @@ function DomainRow({ domain, expanded, onToggle, isLast, loggedIn, subscription,
       >
         <div ref={contentRef} className={`border-t border-border-subtle ${!isLast ? 'border-b border-border-subtle' : ''}`}>
           <div className="px-5 py-4 bg-bg-secondary/30">
+            {/* Cert status alerts */}
+            {check?.Status === 'error' && check.ErrorMsg && (
+              <div className="bg-red-50 border-l-4 border-red-500 rounded-r-lg px-4 py-3 mb-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-base font-bold text-red-800 tracking-wide">ERROR</span>
+                </div>
+                <p className="text-sm text-red-900">{check.ErrorMsg}</p>
+              </div>
+            )}
+            {check?.Status === 'expired' && (
+              <div className="bg-red-50 border-l-4 border-red-500 rounded-r-lg px-4 py-3 mb-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-base font-bold text-red-800 tracking-wide">EXPIRED</span>
+                </div>
+                <p className="text-sm text-red-900">
+                  Certificate expired {check.ExpiresAt ? `on ${formatDate(check.ExpiresAt)}` : ''}
+                  {daysRemaining !== null && daysRemaining < 0 ? ` (${Math.abs(daysRemaining)} days ago)` : ''}.
+                  Renew immediately to avoid service disruption.
+                </p>
+              </div>
+            )}
+            {check?.Status === 'critical' && (
+              <div className="bg-amber-50 border-l-4 border-status-need-verify rounded-r-lg px-4 py-3 mb-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-base font-bold text-amber-800 tracking-wide">ATTENTION</span>
+                </div>
+                <p className="text-sm text-amber-900">
+                  Certificate expires {check.ExpiresAt ? `on ${formatDate(check.ExpiresAt)}` : ''} — only {daysRemaining} days remaining. Plan renewal soon.
+                </p>
+              </div>
+            )}
+
             {/* Loading */}
             {detailLoading && (
               <div className="flex items-center gap-3 py-4">
@@ -209,11 +241,13 @@ function DomainRow({ domain, expanded, onToggle, isLast, loggedIn, subscription,
               </div>
             )}
 
-            {/* Error */}
+            {/* Live check error */}
             {detailError && (
-              <div className="bg-status-unhealthy/10 border border-status-unhealthy/20 rounded px-3 py-2 text-sm mb-4">
-                <span className="font-medium text-red-700">Connection failed:</span>
-                <span className="text-text-primary ml-2">{detailError}</span>
+              <div className="bg-red-50 border-l-4 border-red-500 rounded-r-lg px-4 py-3 mb-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-base font-bold text-red-800 tracking-wide">CONNECTION FAILED</span>
+                </div>
+                <p className="text-sm text-red-900">{detailError}</p>
               </div>
             )}
 
