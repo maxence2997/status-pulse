@@ -86,12 +86,8 @@ func (uc *CertCheckUseCase) Execute(ctx context.Context, d *entity.Domain) (*ent
 
 			for _, threshold := range due {
 				for _, sub := range subs {
-					if err := uc.notifier.Send(ctx, port.Notification{
-						Channel: string(sub.Channel),
-						To:      sub.UserEmail,
-						Subject: fmt.Sprintf("Certificate expiring: %s (%d days)", d.Domain, threshold),
-						Body:    fmt.Sprintf("The TLS certificate for %s expires in %d days (at %s).", d.Domain, threshold, result.ExpiresAt.Format(time.RFC3339)),
-					}); err != nil {
+					notif := domainsvc.BuildCertExpiryNotification(d.Domain, threshold, *result.ExpiresAt, sub)
+					if err := uc.notifier.Send(ctx, notif); err != nil {
 						uc.logger.Error("send cert notification",
 							zap.String("domain", d.Domain),
 							zap.String("email", sub.UserEmail),

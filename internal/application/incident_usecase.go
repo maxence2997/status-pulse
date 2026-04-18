@@ -9,6 +9,7 @@ import (
 
 	"github.com/maxence2997/status-pulse/internal/domain/entity"
 	"github.com/maxence2997/status-pulse/internal/domain/port"
+	domainsvc "github.com/maxence2997/status-pulse/internal/domain/service"
 )
 
 type IncidentUseCase struct {
@@ -40,7 +41,7 @@ func (uc *IncidentUseCase) Create(ctx context.Context, i *entity.Incident) error
 		return fmt.Errorf("create incident: %w", err)
 	}
 
-	uc.notifySubscribers(ctx, i, fmt.Sprintf("New incident: %s", i.Title))
+	uc.notifyIncidentCreated(ctx, i)
 	return nil
 }
 
@@ -66,7 +67,7 @@ func (uc *IncidentUseCase) AddUpdate(ctx context.Context, u *entity.IncidentUpda
 		return fmt.Errorf("update incident status: %w", err)
 	}
 
-	uc.notifySubscribers(ctx, incident, fmt.Sprintf("Incident update [%s]: %s", u.Status, incident.Title))
+	uc.notifyIncidentUpdated(ctx, incident, u)
 	return nil
 }
 
@@ -91,7 +92,7 @@ func (uc *IncidentUseCase) ListActive(ctx context.Context) ([]entity.Incident, e
 	return uc.incidentRepo.ListActive(ctx)
 }
 
-func (uc *IncidentUseCase) notifySubscribers(ctx context.Context, incident *entity.Incident, message string) {
+func (uc *IncidentUseCase) notifyIncidentCreated(ctx context.Context, incident *entity.Incident) {
 	for _, sid := range incident.ServiceIDs {
 		subs, err := uc.subRepo.ListByEntity(ctx, "service", sid)
 		if err != nil {
@@ -102,12 +103,30 @@ func (uc *IncidentUseCase) notifySubscribers(ctx context.Context, incident *enti
 			continue
 		}
 		for _, sub := range subs {
-			if err := uc.notifier.Send(ctx, port.Notification{
-				Channel: string(sub.Channel),
-				To:      sub.UserEmail,
-				Subject: message,
-				Body:    incident.Description,
-			}); err != nil {
+			notif := domainsvc.BuildIncidentCreatedNotification(*incident, sub)
+			if err := uc.notifier.Send(ctx, notif); err != nil {
+				uc.logger.Error("send incident notification",
+					zap.String("email", sub.UserEmail),
+					zap.Error(err),
+				)
+			}
+		}
+	}
+}
+
+func (uc *IncidentUseCase) notifyIncidentUpdated(ctx context.Context, incident *entity.Incident, update *entity.IncidentUpdate) {
+	for _, sid := range incident.ServiceIDs {
+		subs, err := uc.subRepo.ListByEntity(ctx, "service", sid)
+		if err != nil {
+			uc.logger.Error("list subscribers for notification",
+				zap.String("service_id", sid.String()),
+				zap.Error(err),
+			)
+			continue
+		}
+		for _, sub := range subs {
+			notif := domainsvc.BuildIncidentUpdateNotification(*incident, *update, sub)
+			if err := uc.notifier.Send(ctx, notif); err != nil {
 				uc.logger.Error("send incident notification",
 					zap.String("email", sub.UserEmail),
 					zap.Error(err),
