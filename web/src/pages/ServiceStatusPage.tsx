@@ -200,12 +200,6 @@ function ServiceRow({ svc, expanded, onToggle, isLast }: {
               </div>
             )}
 
-            {/* Timeline expanded */}
-            <div className="mb-4">
-              <span className="text-text-muted text-xs block mb-1.5">Health History ({svc.checks.length} checks)</span>
-              <HealthTimeline checks={svc.checks} />
-            </div>
-
             {/* Dependencies + API Metrics side by side */}
             <div className="grid grid-cols-2 gap-4">
               {/* Dependencies */}
