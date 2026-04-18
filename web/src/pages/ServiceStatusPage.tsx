@@ -268,26 +268,22 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
                     )}
                   </span>
                   <div className="bg-bg-card rounded border border-border-subtle divide-y divide-border-subtle overflow-hidden">
-                    <div className="flex items-center justify-between text-[10px] text-text-muted px-3 py-1">
-                      <span>Endpoint</span>
-                      <span className="flex items-center gap-3">
-                        <span>2xx</span>
-                        <span>4xx*</span>
-                        <span>5xx</span>
-                        <span className="w-12 text-right">Rate</span>
-                      </span>
+                    <div className="flex items-center text-[10px] text-text-muted px-3 py-1">
+                      <span className="flex-1">Endpoint</span>
+                      <span className="w-10 text-right">2xx</span>
+                      <span className="w-10 text-right">4xx*</span>
+                      <span className="w-10 text-right">5xx</span>
+                      <span className="w-14 text-right">Rate</span>
                     </div>
                     {deepResponse.api_metrics.endpoints.map((ep: any) => {
                       const rate = ep.total > 0 ? (((ep.total - ep.status_5xx) / ep.total) * 100).toFixed(1) : '—'
                       return (
-                        <div key={ep.path} className="flex items-center justify-between text-xs px-3 py-1.5">
-                          <span className="font-mono">{ep.path}</span>
-                          <span className="flex items-center gap-3">
-                            <span className="text-green-600">{ep.status_2xx}</span>
-                            <span className="text-yellow-600">{ep.status_4xx}*</span>
-                            <span className="text-red-600">{ep.status_5xx}</span>
-                            <span className="font-medium w-12 text-right">{rate}%</span>
-                          </span>
+                        <div key={ep.path} className="flex items-center text-xs px-3 py-1.5">
+                          <span className="font-mono flex-1 truncate mr-2">{ep.path}</span>
+                          <span className="w-10 text-right text-green-600">{ep.status_2xx}</span>
+                          <span className="w-10 text-right text-yellow-600">{ep.status_4xx}*</span>
+                          <span className="w-10 text-right text-red-600">{ep.status_5xx}</span>
+                          <span className="w-14 text-right font-medium">{rate}%</span>
                         </div>
                       )
                     })}
