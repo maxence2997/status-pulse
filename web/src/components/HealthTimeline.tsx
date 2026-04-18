@@ -46,11 +46,11 @@ export function HealthTimeline({ checks, showTimeLabels = false }: { checks: Hea
       )}
 
       {/* Bar with tooltip */}
-      <div className="relative flex gap-px items-end w-full" onMouseLeave={() => setHoveredIdx(null)}>
+      <div className="relative flex gap-px items-stretch w-full" onMouseLeave={() => setHoveredIdx(null)}>
         {ordered.map((check, i) => (
           <div
             key={check.ID}
-            className="flex-1 h-4 rounded-sm cursor-crosshair transition-opacity duration-100 min-w-[2px]"
+            className="flex-1 h-7 rounded-sm cursor-crosshair transition-opacity duration-100 min-w-[2px]"
             style={{
               backgroundColor: statusColor[check.EffectiveStatus] ?? statusColor.unhealthy,
               opacity: hoveredIdx !== null && hoveredIdx !== i ? 0.35 : 1,

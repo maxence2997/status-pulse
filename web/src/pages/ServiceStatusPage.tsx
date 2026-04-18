@@ -417,8 +417,8 @@ function AttentionBanner({ reason }: { reason: string }) {
       {details.length > 0 && (
         <ul className="space-y-0.5 ml-1">
           {details.map((d, i) => (
-            <li key={i} className="text-sm text-amber-800 flex items-start gap-2">
-              <span className="text-amber-400 mt-1.5 flex-shrink-0">&#9679;</span>
+            <li key={i} className="text-sm text-amber-800 flex items-center gap-2">
+              <span className="text-[6px] text-amber-400 flex-shrink-0">&#9679;</span>
               <span>{d.charAt(0).toUpperCase() + d.slice(1)}</span>
             </li>
           ))}
