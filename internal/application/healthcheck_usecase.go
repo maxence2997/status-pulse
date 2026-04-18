@@ -10,31 +10,39 @@ import (
 
 	"github.com/maxence2997/status-pulse/internal/domain/entity"
 	"github.com/maxence2997/status-pulse/internal/domain/port"
-	"github.com/maxence2997/status-pulse/internal/domain/service"
+	domainsvc "github.com/maxence2997/status-pulse/internal/domain/service"
 )
 
 type HealthCheckUseCase struct {
 	healthChecker   port.HealthChecker
 	healthCheckRepo port.HealthCheckRepository
+	subRepo         port.NotificationSubscriptionRepository
+	notifier        port.Notifier
 	logger          *zap.Logger
 }
 
 func NewHealthCheckUseCase(
 	healthChecker port.HealthChecker,
 	healthCheckRepo port.HealthCheckRepository,
+	subRepo port.NotificationSubscriptionRepository,
+	notifier port.Notifier,
 	logger *zap.Logger,
 ) *HealthCheckUseCase {
 	return &HealthCheckUseCase{
 		healthChecker:   healthChecker,
 		healthCheckRepo: healthCheckRepo,
+		subRepo:         subRepo,
+		notifier:        notifier,
 		logger:          logger,
 	}
 }
 
 // Execute performs a two-stage health check for the given service,
-// applies contradiction detection, and persists the result.
-// It looks up the last check time and passes it as the "since" parameter
-// so the service can scope api_metrics to the window since the last check.
+// applies contradiction detection, persists the result, and sends
+// notifications based on the trigger rules:
+//   - unhealthy: notify immediately
+//   - degraded: notify only after 2 consecutive degraded checks
+//   - need_verify / healthy: no notification
 func (uc *HealthCheckUseCase) Execute(ctx context.Context, svc *entity.Service) (*entity.HealthCheck, error) {
 	// Look up when we last checked this service.
 	var since time.Time
@@ -52,7 +60,7 @@ func (uc *HealthCheckUseCase) Execute(ctx context.Context, svc *entity.Service) 
 	result := uc.healthChecker.Check(ctx, svc.Domain, since)
 
 	// Apply contradiction detection.
-	contradiction := service.DetectContradiction(result.BasicStatusCode, result.DeepResponse)
+	contradiction := domainsvc.DetectContradiction(result.BasicStatusCode, result.DeepResponse)
 
 	hc := &entity.HealthCheck{
 		ServiceID:        svc.ID,
@@ -81,5 +89,50 @@ func (uc *HealthCheckUseCase) Execute(ctx context.Context, svc *entity.Service) 
 		return nil, fmt.Errorf("persist health check: %w", err)
 	}
 
+	// Notification logic.
+	uc.maybeNotify(ctx, svc, hc, lastCheck)
+
 	return hc, nil
+}
+
+// maybeNotify sends notifications based on status:
+//   - unhealthy → immediate
+//   - degraded → only if previous check was also degraded (consecutive 2)
+//   - need_verify, healthy → no notification
+func (uc *HealthCheckUseCase) maybeNotify(ctx context.Context, svc *entity.Service, current *entity.HealthCheck, previous *entity.HealthCheck) {
+	shouldNotify := false
+
+	switch current.EffectiveStatus {
+	case entity.StatusUnhealthy:
+		shouldNotify = true
+	case entity.StatusDegraded:
+		// Only notify if previous check was also degraded.
+		if previous != nil && previous.EffectiveStatus == entity.StatusDegraded {
+			shouldNotify = true
+		}
+	}
+
+	if !shouldNotify {
+		return
+	}
+
+	subs, err := uc.subRepo.ListByEntity(ctx, "service", svc.ID)
+	if err != nil {
+		uc.logger.Error("list service subscribers for notification",
+			zap.String("service", svc.Name),
+			zap.Error(err),
+		)
+		return
+	}
+
+	for _, sub := range subs {
+		notif := domainsvc.BuildHealthChangeNotification(*svc, *current, sub)
+		if err := uc.notifier.Send(ctx, notif); err != nil {
+			uc.logger.Error("send health notification",
+				zap.String("service", svc.Name),
+				zap.String("email", sub.UserEmail),
+				zap.Error(err),
+			)
+		}
+	}
 }

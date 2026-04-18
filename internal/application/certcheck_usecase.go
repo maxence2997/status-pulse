@@ -65,47 +65,80 @@ func (uc *CertCheckUseCase) Execute(ctx context.Context, d *entity.Domain) (*ent
 		return nil, fmt.Errorf("persist cert check: %w", err)
 	}
 
-	// Send notifications for due thresholds.
-	if result.ExpiresAt != nil {
-		alreadyNotified := make(map[int]bool)
-		for _, threshold := range domainsvc.ReminderThresholds {
-			exists, err := uc.certNotifRepo.ExistsByDomainAndDays(ctx, d.ID, threshold)
-			if err != nil {
-				uc.logger.Error("check notification existence", zap.Error(err))
-				continue
-			}
-			alreadyNotified[threshold] = exists
-		}
-
-		due := domainsvc.DueThresholds(*result.ExpiresAt, now, alreadyNotified)
-		if len(due) > 0 {
-			subs, err := uc.subRepo.ListByEntity(ctx, "domain", d.ID)
-			if err != nil {
-				uc.logger.Error("list domain subscribers", zap.String("domain", d.Domain), zap.Error(err))
-			}
-
-			for _, threshold := range due {
-				for _, sub := range subs {
-					notif := domainsvc.BuildCertExpiryNotification(d.Domain, threshold, *result.ExpiresAt, sub)
-					if err := uc.notifier.Send(ctx, notif); err != nil {
-						uc.logger.Error("send cert notification",
-							zap.String("domain", d.Domain),
-							zap.String("email", sub.UserEmail),
-							zap.Error(err),
-						)
-					}
-				}
-
-				// Record that we notified for this threshold.
-				if err := uc.certNotifRepo.Create(ctx, &entity.DomainCertNotification{
-					DomainID:   d.ID,
-					DaysBefore: threshold,
-				}); err != nil {
-					uc.logger.Error("record cert notification", zap.Error(err))
-				}
-			}
-		}
+	// Notification: only for critical (≤7d), expired, or error.
+	// normal and expiring_soon do not trigger notifications.
+	switch check.Status {
+	case entity.CertStatusCritical, entity.CertStatusExpired:
+		uc.notifyCertExpiry(ctx, d, check, result.ExpiresAt, now)
+	case entity.CertStatusError:
+		uc.notifyCertError(ctx, d, check)
 	}
 
 	return check, nil
+}
+
+func (uc *CertCheckUseCase) notifyCertExpiry(ctx context.Context, d *entity.Domain, check *entity.DomainCertCheck, expiresAt *time.Time, now time.Time) {
+	if expiresAt == nil {
+		return
+	}
+
+	alreadyNotified := make(map[int]bool)
+	for _, threshold := range domainsvc.ReminderThresholds {
+		exists, err := uc.certNotifRepo.ExistsByDomainAndDays(ctx, d.ID, threshold)
+		if err != nil {
+			uc.logger.Error("check notification existence", zap.Error(err))
+			continue
+		}
+		alreadyNotified[threshold] = exists
+	}
+
+	due := domainsvc.DueThresholds(*expiresAt, now, alreadyNotified)
+	if len(due) == 0 {
+		return
+	}
+
+	subs, err := uc.subRepo.ListByEntity(ctx, "domain", d.ID)
+	if err != nil {
+		uc.logger.Error("list domain subscribers", zap.String("domain", d.Domain), zap.Error(err))
+		return
+	}
+
+	for _, threshold := range due {
+		for _, sub := range subs {
+			notif := domainsvc.BuildCertExpiryNotification(d.Domain, threshold, *expiresAt, sub)
+			if err := uc.notifier.Send(ctx, notif); err != nil {
+				uc.logger.Error("send cert notification",
+					zap.String("domain", d.Domain),
+					zap.String("email", sub.UserEmail),
+					zap.Error(err),
+				)
+			}
+		}
+
+		if err := uc.certNotifRepo.Create(ctx, &entity.DomainCertNotification{
+			DomainID:   d.ID,
+			DaysBefore: threshold,
+		}); err != nil {
+			uc.logger.Error("record cert notification", zap.Error(err))
+		}
+	}
+}
+
+func (uc *CertCheckUseCase) notifyCertError(ctx context.Context, d *entity.Domain, check *entity.DomainCertCheck) {
+	subs, err := uc.subRepo.ListByEntity(ctx, "domain", d.ID)
+	if err != nil {
+		uc.logger.Error("list domain subscribers", zap.String("domain", d.Domain), zap.Error(err))
+		return
+	}
+
+	for _, sub := range subs {
+		notif := domainsvc.BuildCertErrorNotification(d.Domain, check.ErrorMsg, sub)
+		if err := uc.notifier.Send(ctx, notif); err != nil {
+			uc.logger.Error("send cert error notification",
+				zap.String("domain", d.Domain),
+				zap.String("email", sub.UserEmail),
+				zap.Error(err),
+			)
+		}
+	}
 }

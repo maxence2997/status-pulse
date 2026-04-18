@@ -47,6 +47,35 @@ You are receiving this because you subscribed to domain "%s" on StatusPulse.`,
 	}
 }
 
+// ─── Certificate Error Notification ──────────────────────────────────────────
+
+func BuildCertErrorNotification(domain string, errorMsg string, sub entity.NotificationSubscription) port.Notification {
+	subject := fmt.Sprintf("[StatusPulse] ERROR: Certificate check failed for %s", domain)
+
+	body := fmt.Sprintf(`Certificate Check Error
+=======================
+
+Domain:       %s
+Error:        %s
+
+Action Required:
+Verify DNS resolution, network connectivity, and TLS configuration for this domain.
+
+---
+You are receiving this because you subscribed to domain "%s" on StatusPulse.`,
+		domain,
+		errorMsg,
+		domain,
+	)
+
+	return port.Notification{
+		Channel: string(sub.Channel),
+		To:      sub.UserEmail,
+		Subject: subject,
+		Body:    body,
+	}
+}
+
 // ─── Service Health Change Notification ──────────────────────────────────────
 
 func BuildHealthChangeNotification(svc entity.Service, hc entity.HealthCheck, sub entity.NotificationSubscription) port.Notification {

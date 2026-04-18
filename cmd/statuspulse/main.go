@@ -89,7 +89,7 @@ func main() {
 	// Use cases.
 	domainUC := application.NewDomainUseCase(domainRepo, certCheckRepo, auditRepo, logger)
 	serviceUC := application.NewServiceUseCase(serviceRepo, domainRepo, hcRepo, auditRepo, logger)
-	hcUC := application.NewHealthCheckUseCase(hcChecker, hcRepo, logger)
+	hcUC := application.NewHealthCheckUseCase(hcChecker, hcRepo, subRepo, notifier, logger)
 	certUC := application.NewCertCheckUseCase(certChecker, certCheckRepo, certNotifRepo, subRepo, notifier, logger)
 	incidentUC := application.NewIncidentUseCase(incidentRepo, incidentUpdateRepo, subRepo, notifier, logger)
 	subUC := application.NewSubscriptionUseCase(subRepo)
