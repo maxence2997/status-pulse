@@ -6,7 +6,6 @@ import { DomainStatusPage } from './pages/DomainStatusPage'
 import { DomainManagePage } from './pages/admin/DomainManagePage'
 import { ServiceManagePage } from './pages/admin/ServiceManagePage'
 import { IncidentManagePage } from './pages/admin/IncidentManagePage'
-import { SubscriptionPage } from './pages/admin/SubscriptionPage'
 import { ImportPage } from './pages/admin/ImportPage'
 
 export default function App() {
@@ -21,11 +20,10 @@ export default function App() {
             <Route path="/" element={<ServiceStatusPage />} />
             <Route path="/domains" element={<DomainStatusPage />} />
 
-            {/* Authenticated pages */}
+            {/* Admin pages */}
             <Route path="/admin/domains" element={<DomainManagePage />} />
             <Route path="/admin/services" element={<ServiceManagePage />} />
             <Route path="/admin/incidents" element={<IncidentManagePage />} />
-            <Route path="/admin/subscriptions" element={<SubscriptionPage />} />
             <Route path="/admin/import" element={<ImportPage />} />
           </Route>
         </Routes>

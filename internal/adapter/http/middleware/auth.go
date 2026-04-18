@@ -37,6 +37,26 @@ func RequireAuth(cfg AuthConfig) gin.HandlerFunc {
 	}
 }
 
+// AdminChecker is a function that checks if an email belongs to an admin.
+type AdminChecker func(email string) bool
+
+// RequireAdmin middleware checks that the authenticated user is an admin.
+// Must be used after RequireAuth (expects user_email in context).
+func RequireAdmin(isAdmin AdminChecker) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		email := UserEmailFromContext(c)
+		if email == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+			return
+		}
+		if !isAdmin(email) {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "admin access required"})
+			return
+		}
+		c.Next()
+	}
+}
+
 // OptionalAuth sets user email in context if a valid token exists,
 // but does not block the request if not.
 func OptionalAuth(cfg AuthConfig) gin.HandlerFunc {

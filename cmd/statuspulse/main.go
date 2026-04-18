@@ -72,6 +72,13 @@ func main() {
 	incidentUpdateRepo := postgres.NewIncidentUpdateRepository(pool)
 	subRepo := postgres.NewNotificationSubscriptionRepository(pool)
 	auditRepo := postgres.NewAuditLogRepository(pool)
+	adminRepo := postgres.NewAdminRepository(pool, cfg.AdminEmails)
+
+	// Bootstrap admin emails from config into the admins table.
+	if err := adminRepo.Bootstrap(ctx); err != nil {
+		logger.Fatal("failed to bootstrap admin emails", zap.Error(err))
+	}
+	logger.Info("admin emails bootstrapped", zap.Int("count", len(cfg.AdminEmails)))
 
 	// Infrastructure adapters.
 	notifier := notification.NewLogNotifier(logger)
@@ -96,10 +103,20 @@ func main() {
 		AdminEmails:   cfg.AdminEmails,
 	}
 
+	// Admin check function used by middleware and auth handler.
+	isAdmin := func(email string) bool {
+		ok, err := adminRepo.IsAdmin(ctx, email)
+		if err != nil {
+			logger.Error("admin check failed", zap.String("email", email), zap.Error(err))
+			return false
+		}
+		return ok
+	}
+
 	redirectURL := fmt.Sprintf("http://localhost:%s/api/auth/google/callback", cfg.Port)
 	authHandler := handler.NewAuthHandler(
 		cfg.GoogleClientID, cfg.GoogleClientSecret, redirectURL,
-		cfg.JWTSecret, cfg.AdminEmails, cfg.AllowedEmails, logger,
+		cfg.JWTSecret, cfg.AdminEmails, cfg.AllowedEmails, isAdmin, logger,
 	)
 
 	engine := spahttp.NewRouter(spahttp.RouterDeps{
@@ -111,6 +128,7 @@ func main() {
 		AuditHandler:        handler.NewAuditHandler(auditUC, logger),
 		AuthHandler:         authHandler,
 		AuthConfig:          authCfg,
+		IsAdmin:             isAdmin,
 	})
 
 	// Serve embedded SPA frontend (fallback for non-API routes).

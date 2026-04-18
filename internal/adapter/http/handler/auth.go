@@ -18,6 +18,7 @@ type AuthHandler struct {
 	jwtSecret     string
 	adminEmails   []string
 	allowedEmails []string
+	isAdmin       func(email string) bool
 	logger        *zap.Logger
 }
 
@@ -25,6 +26,7 @@ func NewAuthHandler(
 	clientID, clientSecret, redirectURL string,
 	jwtSecret string,
 	adminEmails, allowedEmails []string,
+	isAdmin func(email string) bool,
 	logger *zap.Logger,
 ) *AuthHandler {
 	return &AuthHandler{
@@ -38,6 +40,7 @@ func NewAuthHandler(
 		jwtSecret:     jwtSecret,
 		adminEmails:   adminEmails,
 		allowedEmails: allowedEmails,
+		isAdmin:       isAdmin,
 		logger:        logger,
 	}
 }
@@ -107,7 +110,10 @@ func (h *AuthHandler) HandleMe(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"email": email})
+	c.JSON(http.StatusOK, gin.H{
+		"email":    email,
+		"is_admin": h.isAdmin(email),
+	})
 }
 
 func (h *AuthHandler) HandleLogout(c *gin.Context) {

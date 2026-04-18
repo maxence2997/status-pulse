@@ -19,6 +19,7 @@ type RouterDeps struct {
 	AuditHandler        *handler.AuditHandler
 	AuthHandler         *handler.AuthHandler
 	AuthConfig          middleware.AuthConfig
+	IsAdmin             middleware.AdminChecker
 }
 
 // NewRouter creates a gin.Engine with all API routes registered.
@@ -54,34 +55,38 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 	r.GET("/api/incidents", deps.IncidentHandler.ListActive)
 	r.GET("/api/incidents/:id", deps.IncidentHandler.GetByID)
 
-	// Authenticated write routes.
-	auth := r.Group("/api", middleware.RequireAuth(deps.AuthConfig))
+	// Admin-only routes (require auth + admin).
+	admin := r.Group("/api", middleware.RequireAuth(deps.AuthConfig), middleware.RequireAdmin(deps.IsAdmin))
 	{
 		// Domains.
-		auth.POST("/domains", deps.DomainHandler.Create)
-		auth.PUT("/domains/:id", deps.DomainHandler.Update)
-		auth.DELETE("/domains/:id", deps.DomainHandler.Delete)
+		admin.POST("/domains", deps.DomainHandler.Create)
+		admin.PUT("/domains/:id", deps.DomainHandler.Update)
+		admin.DELETE("/domains/:id", deps.DomainHandler.Delete)
 
 		// Services.
-		auth.POST("/services", deps.ServiceHandler.Create)
-		auth.PUT("/services/:id", deps.ServiceHandler.Update)
-		auth.DELETE("/services/:id", deps.ServiceHandler.Delete)
+		admin.POST("/services", deps.ServiceHandler.Create)
+		admin.PUT("/services/:id", deps.ServiceHandler.Update)
+		admin.DELETE("/services/:id", deps.ServiceHandler.Delete)
 
 		// Incidents.
-		auth.POST("/incidents", deps.IncidentHandler.Create)
-		auth.POST("/incidents/:id/updates", deps.IncidentHandler.AddUpdate)
+		admin.POST("/incidents", deps.IncidentHandler.Create)
+		admin.POST("/incidents/:id/updates", deps.IncidentHandler.AddUpdate)
 
+		// Import.
+		admin.POST("/import/services", deps.ImportHandler.ImportServices)
+		admin.POST("/import/domains", deps.ImportHandler.ImportDomains)
+
+		// Audit.
+		admin.GET("/audit-logs", deps.AuditHandler.List)
+	}
+
+	// Auth-only routes (any logged-in user).
+	auth := r.Group("/api", middleware.RequireAuth(deps.AuthConfig))
+	{
 		// Subscriptions.
 		auth.GET("/subscriptions", deps.SubscriptionHandler.List)
 		auth.POST("/subscriptions", deps.SubscriptionHandler.Create)
 		auth.DELETE("/subscriptions/:id", deps.SubscriptionHandler.Delete)
-
-		// Import.
-		auth.POST("/import/services", deps.ImportHandler.ImportServices)
-		auth.POST("/import/domains", deps.ImportHandler.ImportDomains)
-
-		// Audit.
-		auth.GET("/audit-logs", deps.AuditHandler.List)
 	}
 
 	return r

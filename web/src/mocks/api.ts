@@ -97,7 +97,7 @@ export const mockApi = {
 
     // GET /auth/me
     if (base === '/auth/me') {
-      return { email: 'admin@example.com' } as T
+      return { email: 'admin@example.com', is_admin: true } as T
     }
 
     console.warn(`[mock] unhandled GET ${path}`)

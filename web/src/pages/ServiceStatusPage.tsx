@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
+import { useAuth } from '../hooks/useAuth'
 import { StatusBadge } from '../components/StatusBadge'
 import { HealthTimeline } from '../components/HealthTimeline'
 import { Pagination } from '../components/Pagination'
-import type { Service, HealthCheck, Incident, PaginatedResponse, ServiceStatus } from '../types'
+import type { Service, HealthCheck, Incident, PaginatedResponse, ServiceStatus, NotificationSubscription } from '../types'
 
 function formatTimeRange(since: string, until: string): string {
   const s = new Date(since)
@@ -20,13 +21,22 @@ interface ServiceWithHealth extends Service {
 }
 
 export function ServiceStatusPage() {
+  const { email } = useAuth()
   const [services, setServices] = useState<ServiceWithHealth[]>([])
   const [incidents, setIncidents] = useState<Incident[]>([])
+  const [subscriptions, setSubscriptions] = useState<NotificationSubscription[]>([])
   const [total, setTotal] = useState(0)
   const [limit, setLimit] = useState(10)
   const [offset, setOffset] = useState(0)
   const [loading, setLoading] = useState(true)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+
+  const loadSubscriptions = () => {
+    if (!email) return
+    api.get<NotificationSubscription[]>('/subscriptions')
+      .then((res) => setSubscriptions(res ?? []))
+      .catch(() => setSubscriptions([]))
+  }
 
   useEffect(() => {
     setLoading(true)
@@ -59,6 +69,10 @@ export function ServiceStatusPage() {
     }).catch(console.error).finally(() => setLoading(false))
   }, [limit, offset])
 
+  useEffect(() => {
+    loadSubscriptions()
+  }, [email])
+
   const grouped = services.reduce<Record<string, ServiceWithHealth[]>>((acc, svc) => {
     const cat = svc.Category || 'Uncategorized'
     ;(acc[cat] ??= []).push(svc)
@@ -69,6 +83,27 @@ export function ServiceStatusPage() {
 
   const toggle = (id: string) => {
     setExpandedId((prev) => (prev === id ? null : id))
+  }
+
+  const getSubscription = (serviceId: string) =>
+    subscriptions.find((s) => s.ServiceID === serviceId)
+
+  const handleSubscribe = async (serviceId: string) => {
+    try {
+      await api.post('/subscriptions', { service_id: serviceId, channel: 'email' })
+      loadSubscriptions()
+    } catch (err: any) {
+      alert(err.message)
+    }
+  }
+
+  const handleUnsubscribe = async (subId: string) => {
+    try {
+      await api.del(`/subscriptions/${subId}`)
+      loadSubscriptions()
+    } catch (err: any) {
+      alert(err.message)
+    }
   }
 
   return (
@@ -105,6 +140,10 @@ export function ServiceStatusPage() {
                   expanded={expandedId === svc.ID}
                   onToggle={() => toggle(svc.ID)}
                   isLast={i === svcs.length - 1}
+                  loggedIn={!!email}
+                  subscription={getSubscription(svc.ID)}
+                  onSubscribe={() => handleSubscribe(svc.ID)}
+                  onUnsubscribe={(subId) => handleUnsubscribe(subId)}
                 />
               ))}
             </div>
@@ -123,11 +162,15 @@ export function ServiceStatusPage() {
   )
 }
 
-function ServiceRow({ svc, expanded, onToggle, isLast }: {
+function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, onSubscribe, onUnsubscribe }: {
   svc: ServiceWithHealth
   expanded: boolean
   onToggle: () => void
   isLast: boolean
+  loggedIn: boolean
+  subscription?: NotificationSubscription
+  onSubscribe: () => void
+  onUnsubscribe: (subId: string) => void
 }) {
   const contentRef = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState(0)
@@ -136,7 +179,7 @@ function ServiceRow({ svc, expanded, onToggle, isLast }: {
     if (contentRef.current) {
       setHeight(contentRef.current.scrollHeight)
     }
-  }, [expanded, svc])
+  }, [expanded, svc, subscription])
 
   const latest = svc.latest ?? (svc.checks[0] || null)
   const deepResponse = latest?.RawResponse
@@ -258,6 +301,27 @@ function ServiceRow({ svc, expanded, onToggle, isLast }: {
                 </div>
               )}
             </div>
+
+            {/* Subscribe / Unsubscribe button */}
+            {loggedIn && (
+              <div className="mt-4 pt-3 border-t border-border-subtle">
+                {subscription ? (
+                  <button
+                    onClick={() => onUnsubscribe(subscription.ID)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded border border-green-300 text-green-700 bg-green-50 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors"
+                  >
+                    Subscribed &#x2713;
+                  </button>
+                ) : (
+                  <button
+                    onClick={onSubscribe}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded border border-border-default text-text-secondary hover:text-accent hover:border-accent transition-colors"
+                  >
+                    Subscribe
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
