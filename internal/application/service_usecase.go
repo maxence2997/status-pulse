@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -61,6 +62,19 @@ func (uc *ServiceUseCase) Create(ctx context.Context, s *entity.Service, actorEm
 }
 
 func (uc *ServiceUseCase) linkDomain(ctx context.Context, s *entity.Service, actorEmail string) error {
+	// Skip domain auto-creation for IP addresses.
+	host := s.Domain
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	if net.ParseIP(host) != nil {
+		uc.logger.Info("skipping domain linkage for IP address",
+			zap.String("hostname", s.Domain),
+			zap.String("service", s.Name),
+		)
+		return nil
+	}
+
 	existing, err := uc.domainRepo.GetByDomain(ctx, s.Domain)
 	if err != nil {
 		return fmt.Errorf("check domain existence: %w", err)

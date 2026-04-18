@@ -59,11 +59,13 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 	admin := r.Group("/api", middleware.RequireAuth(deps.AuthConfig), middleware.RequireAdmin(deps.IsAdmin))
 	{
 		// Domains.
+		admin.POST("/domains/check", deps.DomainHandler.Check)
 		admin.POST("/domains", deps.DomainHandler.Create)
 		admin.PUT("/domains/:id", deps.DomainHandler.Update)
 		admin.DELETE("/domains/:id", deps.DomainHandler.Delete)
 
 		// Services.
+		admin.POST("/services/check", deps.ServiceHandler.Check)
 		admin.POST("/services", deps.ServiceHandler.Create)
 		admin.PUT("/services/:id", deps.ServiceHandler.Update)
 		admin.DELETE("/services/:id", deps.ServiceHandler.Delete)

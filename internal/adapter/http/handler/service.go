@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -10,15 +11,17 @@ import (
 	"github.com/maxence2997/status-pulse/internal/adapter/http/middleware"
 	"github.com/maxence2997/status-pulse/internal/application"
 	"github.com/maxence2997/status-pulse/internal/domain/entity"
+	"github.com/maxence2997/status-pulse/internal/domain/port"
 )
 
 type ServiceHandler struct {
-	serviceUC *application.ServiceUseCase
-	logger    *zap.Logger
+	serviceUC     *application.ServiceUseCase
+	healthChecker port.HealthChecker
+	logger        *zap.Logger
 }
 
-func NewServiceHandler(serviceUC *application.ServiceUseCase, logger *zap.Logger) *ServiceHandler {
-	return &ServiceHandler{serviceUC: serviceUC, logger: logger}
+func NewServiceHandler(serviceUC *application.ServiceUseCase, healthChecker port.HealthChecker, logger *zap.Logger) *ServiceHandler {
+	return &ServiceHandler{serviceUC: serviceUC, healthChecker: healthChecker, logger: logger}
 }
 
 func (h *ServiceHandler) ListCategories(c *gin.Context) {
@@ -169,4 +172,59 @@ func (h *ServiceHandler) Delete(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "deleted"})
+}
+
+// Check performs a pre-check health probe against the given hostname.
+func (h *ServiceHandler) Check(c *gin.Context) {
+	var req struct {
+		Hostname string `json:"hostname"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || req.Hostname == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "hostname is required"})
+		return
+	}
+
+	result := h.healthChecker.Check(c.Request.Context(), req.Hostname, time.Time{})
+
+	// Stage 1 failure.
+	if result.Error != nil && result.DeepResponse == nil {
+		c.JSON(http.StatusOK, gin.H{"ok": false, "error": "health check failed: " + result.Error.Error()})
+		return
+	}
+
+	if result.BasicStatusCode != http.StatusOK {
+		c.JSON(http.StatusOK, gin.H{"ok": false, "error": "health check failed: unexpected status " + http.StatusText(result.BasicStatusCode)})
+		return
+	}
+
+	// Stage 2: deep response validation.
+	deep := result.DeepResponse
+	if deep == nil {
+		msg := "health/pulse returned no response"
+		if result.Error != nil {
+			msg = result.Error.Error()
+		}
+		c.JSON(http.StatusOK, gin.H{"ok": false, "error": msg})
+		return
+	}
+
+	// Validate required fields.
+	if deep.Service == "" {
+		c.JSON(http.StatusOK, gin.H{"ok": false, "error": "health/pulse missing required field: service"})
+		return
+	}
+	if deep.Version == "" {
+		c.JSON(http.StatusOK, gin.H{"ok": false, "error": "health/pulse missing required field: version"})
+		return
+	}
+	if deep.Status == "" {
+		c.JSON(http.StatusOK, gin.H{"ok": false, "error": "health/pulse missing required field: status"})
+		return
+	}
+	if len(deep.Dependencies) == 0 {
+		c.JSON(http.StatusOK, gin.H{"ok": false, "error": "health/pulse missing required field: dependencies"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"ok": true, "health_response": deep})
 }

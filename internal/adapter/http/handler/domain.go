@@ -140,6 +140,36 @@ func (h *DomainHandler) GetCertChecks(c *gin.Context) {
 	c.JSON(http.StatusOK, checks)
 }
 
+// Check performs a pre-check TLS handshake against the given domain.
+func (h *DomainHandler) Check(c *gin.Context) {
+	var req struct {
+		Domain string `json:"domain"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || req.Domain == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "domain is required"})
+		return
+	}
+
+	result := h.certChecker.Check(c.Request.Context(), req.Domain)
+	if result.Error != nil {
+		c.JSON(http.StatusOK, gin.H{"ok": false, "error": result.Error.Error()})
+		return
+	}
+
+	// Get detailed info for subject.
+	detail, err := h.certChecker.CheckDetail(c.Request.Context(), req.Domain)
+	subject := ""
+	if err == nil && len(detail.Chain) > 0 {
+		subject = detail.Chain[0].Subject
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"ok":         true,
+		"expires_at": result.ExpiresAt,
+		"subject":    subject,
+	})
+}
+
 // GetCertDetail performs a live TLS check and returns full certificate chain details.
 func (h *DomainHandler) GetCertDetail(c *gin.Context) {
 	id, err := uuid.Parse(c.Param("id"))

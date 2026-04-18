@@ -121,7 +121,7 @@ func main() {
 
 	engine := spahttp.NewRouter(spahttp.RouterDeps{
 		DomainHandler:       handler.NewDomainHandler(domainUC, certChecker, logger),
-		ServiceHandler:      handler.NewServiceHandler(serviceUC, logger),
+		ServiceHandler:      handler.NewServiceHandler(serviceUC, hcChecker, logger),
 		IncidentHandler:     handler.NewIncidentHandler(incidentUC, logger),
 		SubscriptionHandler: handler.NewSubscriptionHandler(subUC, logger),
 		ImportHandler:       handler.NewImportHandler(importUC, logger),

@@ -107,6 +107,27 @@ export const mockApi = {
   async post<T>(path: string, _data: unknown): Promise<T> {
     await delay()
     console.log(`[mock] POST ${path}`, _data)
+
+    if (path === '/services/check') {
+      return {
+        ok: true,
+        health_response: {
+          service: 'mock',
+          version: '1.0.0',
+          status: 'healthy',
+          dependencies: [{ name: 'db', status: 'healthy' }],
+        },
+      } as T
+    }
+
+    if (path === '/domains/check') {
+      return {
+        ok: true,
+        expires_at: '2027-01-01T00:00:00Z',
+        subject: 'CN=*.example.com',
+      } as T
+    }
+
     return { status: 'ok (mock)' } as T
   },
 

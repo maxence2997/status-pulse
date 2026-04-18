@@ -3,6 +3,8 @@ import { api } from '../../api/client'
 import { Pagination } from '../../components/Pagination'
 import type { Domain, PaginatedResponse } from '../../types'
 
+type CheckState = { status: 'idle' } | { status: 'checking' } | { status: 'ok'; info: string } | { status: 'error'; message: string }
+
 export function DomainManagePage() {
   const [domains, setDomains] = useState<Domain[]>([])
   const [total, setTotal] = useState(0)
@@ -11,6 +13,7 @@ export function DomainManagePage() {
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Domain | null>(null)
   const [form, setForm] = useState({ domain: '' })
+  const [checkState, setCheckState] = useState<CheckState>({ status: 'idle' })
 
   const load = () => {
     api.get<PaginatedResponse<Domain>>(`/domains?limit=${limit}&offset=${offset}`)
@@ -50,6 +53,27 @@ export function DomainManagePage() {
     }
   }
 
+  const runCheck = async () => {
+    if (!form.domain) return
+    setCheckState({ status: 'checking' })
+    try {
+      const res = await api.post<{ ok: boolean; error?: string; expires_at?: string; subject?: string }>('/domains/check', { domain: form.domain })
+      if (res.ok) {
+        const expires = res.expires_at ? new Date(res.expires_at).toLocaleDateString() : 'unknown'
+        setCheckState({ status: 'ok', info: `TLS OK \u2014 expires ${expires}, ${res.subject || 'unknown'}` })
+      } else {
+        setCheckState({ status: 'error', message: res.error || 'Check failed' })
+      }
+    } catch (err: any) {
+      setCheckState({ status: 'error', message: err.message || 'Check failed' })
+    }
+  }
+
+  const handleDomainChange = (value: string) => {
+    setForm({ ...form, domain: value })
+    if (checkState.status !== 'idle') setCheckState({ status: 'idle' })
+  }
+
   const startEdit = (d: Domain) => {
     setEditing(d)
     setForm({ domain: d.Domain })
@@ -72,17 +96,32 @@ export function DomainManagePage() {
         <form onSubmit={handleSubmit} className="bg-bg-card border border-border-default rounded-lg p-4 mb-6 space-y-3">
           <div>
             <label className="block text-sm text-text-secondary mb-1">Domain</label>
-            <input
-              type="text" value={form.domain} onChange={(e) => setForm({ ...form, domain: e.target.value })}
-              className="w-full border border-border-default rounded px-3 py-2 text-sm bg-bg-primary"
-              placeholder="example.com" required
-            />
+            <div className="flex gap-2">
+              <input
+                type="text" value={form.domain} onChange={(e) => handleDomainChange(e.target.value)}
+                className="flex-1 border border-border-default rounded px-3 py-2 text-sm bg-bg-primary"
+                placeholder="example.com" required
+              />
+              {!editing && (
+                <button type="button" onClick={runCheck} disabled={!form.domain || checkState.status === 'checking'}
+                  className="px-3 py-2 border border-border-default rounded text-sm hover:bg-bg-card disabled:opacity-50">
+                  {checkState.status === 'checking' ? 'Checking...' : 'Check'}
+                </button>
+              )}
+            </div>
+            {checkState.status === 'ok' && (
+              <p className="text-xs text-green-600 mt-1">{'\u2705'} {checkState.info}</p>
+            )}
+            {checkState.status === 'error' && (
+              <p className="text-xs text-red-600 mt-1">{'\u274C'} {checkState.message}</p>
+            )}
           </div>
           <div className="flex gap-2">
-            <button type="submit" className="px-4 py-2 bg-accent text-white rounded text-sm hover:bg-accent-hover">
+            <button type="submit" disabled={!editing && checkState.status !== 'ok'}
+              className="px-4 py-2 bg-accent text-white rounded text-sm hover:bg-accent-hover disabled:opacity-50">
               {editing ? 'Update' : 'Create'}
             </button>
-            <button type="button" onClick={() => { setShowForm(false); setEditing(null) }} className="px-4 py-2 border border-border-default rounded text-sm">
+            <button type="button" onClick={() => { setShowForm(false); setEditing(null); setCheckState({ status: 'idle' }) }} className="px-4 py-2 border border-border-default rounded text-sm">
               Cancel
             </button>
           </div>

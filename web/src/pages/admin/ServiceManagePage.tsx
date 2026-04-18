@@ -5,6 +5,8 @@ import type { Service, PaginatedResponse } from '../../types'
 
 const PREDEFINED_CATEGORIES = ['backend', 'frontend']
 
+type CheckState = { status: 'idle' } | { status: 'checking' } | { status: 'ok'; info: string } | { status: 'error'; message: string }
+
 export function ServiceManagePage() {
   const [services, setServices] = useState<Service[]>([])
   const [total, setTotal] = useState(0)
@@ -13,6 +15,7 @@ export function ServiceManagePage() {
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Service | null>(null)
   const [form, setForm] = useState({ name: '', category: '', customCategory: '', domain: '', pollInterval: '5' })
+  const [checkState, setCheckState] = useState<CheckState>({ status: 'idle' })
 
   const isCustomCategory = form.category === '__other'
   const effectiveCategory = isCustomCategory ? form.customCategory : form.category
@@ -60,6 +63,27 @@ export function ServiceManagePage() {
     setShowForm(false)
     setEditing(null)
     setForm({ name: '', category: '', customCategory: '', domain: '', pollInterval: '5' })
+    setCheckState({ status: 'idle' })
+  }
+
+  const runCheck = async () => {
+    if (!form.domain) return
+    setCheckState({ status: 'checking' })
+    try {
+      const res = await api.post<{ ok: boolean; error?: string; health_response?: { service: string; version: string; status: string } }>('/services/check', { hostname: form.domain })
+      if (res.ok && res.health_response) {
+        setCheckState({ status: 'ok', info: `Connected \u2014 ${res.health_response.service} v${res.health_response.version}, ${res.health_response.status}` })
+      } else {
+        setCheckState({ status: 'error', message: res.error || 'Check failed' })
+      }
+    } catch (err: any) {
+      setCheckState({ status: 'error', message: err.message || 'Check failed' })
+    }
+  }
+
+  const handleHostnameChange = (value: string) => {
+    setForm({ ...form, domain: value })
+    if (checkState.status !== 'idle') setCheckState({ status: 'idle' })
   }
 
   const startEdit = (s: Service) => {
@@ -113,9 +137,24 @@ export function ServiceManagePage() {
               )}
             </div>
             <div>
-              <label className="block text-sm text-text-secondary mb-1">Domain</label>
-              <input type="text" value={form.domain} onChange={(e) => setForm({ ...form, domain: e.target.value })}
-                className="w-full border border-border-default rounded px-3 py-2 text-sm bg-bg-primary" required />
+              <label className="block text-sm text-text-secondary mb-1">Hostname</label>
+              <div className="flex gap-2">
+                <input type="text" value={form.domain} onChange={(e) => handleHostnameChange(e.target.value)}
+                  className="flex-1 border border-border-default rounded px-3 py-2 text-sm bg-bg-primary"
+                  placeholder="example.com or 10.0.0.1:8080" required />
+                {!editing && (
+                  <button type="button" onClick={runCheck} disabled={!form.domain || checkState.status === 'checking'}
+                    className="px-3 py-2 border border-border-default rounded text-sm hover:bg-bg-card disabled:opacity-50">
+                    {checkState.status === 'checking' ? 'Checking...' : 'Check'}
+                  </button>
+                )}
+              </div>
+              {checkState.status === 'ok' && (
+                <p className="text-xs text-green-600 mt-1">{'\u2705'} {checkState.info}</p>
+              )}
+              {checkState.status === 'error' && (
+                <p className="text-xs text-red-600 mt-1">{'\u274C'} {checkState.message}</p>
+              )}
             </div>
             <div>
               <label className="block text-sm text-text-secondary mb-1">Poll Interval (min)</label>
@@ -126,7 +165,8 @@ export function ServiceManagePage() {
             </div>
           </div>
           <div className="flex gap-2">
-            <button type="submit" className="px-4 py-2 bg-accent text-white rounded text-sm hover:bg-accent-hover">
+            <button type="submit" disabled={!editing && checkState.status !== 'ok'}
+              className="px-4 py-2 bg-accent text-white rounded text-sm hover:bg-accent-hover disabled:opacity-50">
               {editing ? 'Update' : 'Create'}
             </button>
             <button type="button" onClick={resetForm} className="px-4 py-2 border border-border-default rounded text-sm">Cancel</button>
