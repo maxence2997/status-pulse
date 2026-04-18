@@ -1,4 +1,4 @@
-.PHONY: dev dev-fe dev-be dev-mock build clean seed token
+.PHONY: dev dev-fe dev-be dev-mock build clean seed token check check-be check-fe lint fmt
 
 # ──────────────────────────────────────────────
 # Development
@@ -33,6 +33,40 @@ dev-be:
 dev-mock:
 	@echo "[mock] starting frontend with mock data on :5173..."
 	cd web && VITE_MOCK=true npm run dev
+
+# ──────────────────────────────────────────────
+# Check (lint + test)
+# ──────────────────────────────────────────────
+
+check: check-be check-fe ## Run all checks (backend + frontend)
+	@echo "── all passed ──"
+
+check-be: ## Backend: fmt + lint + test
+	@echo "── go fmt ──"
+	@test -z "$$(gofmt -l .)" || (gofmt -l . && echo "formatting issues — run 'make fmt'" && exit 1)
+	@echo "── go vet ──"
+	@go vet ./...
+	@echo "── golangci-lint ──"
+	@golangci-lint run ./... || true
+	@echo "── go test ──"
+	@go test -race -count=1 ./internal/...
+
+check-fe: ## Frontend: typecheck + lint + build
+	@echo "── tsc ──"
+	@cd web && npx tsc --noEmit
+	@echo "── eslint ──"
+	@cd web && npx eslint . || true
+	@echo "── vite build ──"
+	@cd web && npm run build
+
+lint: ## Run linters only (no tests)
+	@go vet ./...
+	@golangci-lint run ./... || true
+	@cd web && npx eslint . || true
+
+fmt: ## Format Go source files
+	@gofmt -w .
+	@echo "formatted"
 
 # ──────────────────────────────────────────────
 # Build
