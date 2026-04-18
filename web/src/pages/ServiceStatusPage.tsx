@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { StatusBadge } from '../components/StatusBadge'
 import { HealthTimeline } from '../components/HealthTimeline'
@@ -9,6 +8,7 @@ import type { Service, HealthCheck, Incident, PaginatedResponse, ServiceStatus }
 interface ServiceWithHealth extends Service {
   latestStatus?: ServiceStatus
   checks: HealthCheck[]
+  latest?: HealthCheck | null
 }
 
 export function ServiceStatusPage() {
@@ -18,6 +18,7 @@ export function ServiceStatusPage() {
   const [limit, setLimit] = useState(10)
   const [offset, setOffset] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
 
   useEffect(() => {
     setLoading(true)
@@ -31,14 +32,18 @@ export function ServiceStatusPage() {
       const withHealth = await Promise.all(
         (svcRes.data ?? []).map(async (svc) => {
           try {
-            const checks = await api.get<HealthCheck[]>(`/services/${svc.ID}/health-checks`)
+            const [checks, detail] = await Promise.all([
+              api.get<HealthCheck[]>(`/services/${svc.ID}/health-checks`),
+              api.get<{ service: Service; latest_health_check: HealthCheck | null }>(`/services/${svc.ID}`),
+            ])
             return {
               ...svc,
               checks: checks ?? [],
               latestStatus: checks?.[0]?.EffectiveStatus,
+              latest: detail.latest_health_check,
             }
           } catch {
-            return { ...svc, checks: [] }
+            return { ...svc, checks: [], latest: null }
           }
         })
       )
@@ -46,7 +51,6 @@ export function ServiceStatusPage() {
     }).catch(console.error).finally(() => setLoading(false))
   }, [limit, offset])
 
-  // Group by category.
   const grouped = services.reduce<Record<string, ServiceWithHealth[]>>((acc, svc) => {
     const cat = svc.Category || 'Uncategorized'
     ;(acc[cat] ??= []).push(svc)
@@ -54,6 +58,10 @@ export function ServiceStatusPage() {
   }, {})
 
   const activeIncidents = incidents.filter((i) => i.Status !== 'resolved')
+
+  const toggle = (id: string) => {
+    setExpandedId((prev) => (prev === id ? null : id))
+  }
 
   return (
     <div>
@@ -81,19 +89,15 @@ export function ServiceStatusPage() {
         Object.entries(grouped).map(([category, svcs]) => (
           <div key={category} className="mb-8">
             <h2 className="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">{category}</h2>
-            <div className="bg-bg-card rounded-lg border border-border-default divide-y divide-border-subtle">
-              {svcs.map((svc) => (
-                <Link
+            <div className="bg-bg-card rounded-lg border border-border-default">
+              {svcs.map((svc, i) => (
+                <ServiceRow
                   key={svc.ID}
-                  to={`/services/${svc.ID}`}
-                  className="flex items-center justify-between px-4 py-3 hover:bg-bg-secondary transition-colors first:rounded-t-lg last:rounded-b-lg"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="font-medium text-text-primary">{svc.Name}</span>
-                    {svc.latestStatus && <StatusBadge status={svc.latestStatus} />}
-                  </div>
-                  <HealthTimeline checks={svc.checks} />
-                </Link>
+                  svc={svc}
+                  expanded={expandedId === svc.ID}
+                  onToggle={() => toggle(svc.ID)}
+                  isLast={i === svcs.length - 1}
+                />
               ))}
             </div>
           </div>
@@ -107,6 +111,146 @@ export function ServiceStatusPage() {
         onPageChange={setOffset}
         onLimitChange={(l) => { setLimit(l); setOffset(0) }}
       />
+    </div>
+  )
+}
+
+function ServiceRow({ svc, expanded, onToggle, isLast }: {
+  svc: ServiceWithHealth
+  expanded: boolean
+  onToggle: () => void
+  isLast: boolean
+}) {
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState(0)
+
+  useEffect(() => {
+    if (contentRef.current) {
+      setHeight(contentRef.current.scrollHeight)
+    }
+  }, [expanded, svc])
+
+  const latest = svc.latest ?? (svc.checks[0] || null)
+  const deepResponse = latest?.RawResponse
+    ? (typeof latest.RawResponse === 'string' ? JSON.parse(latest.RawResponse) : latest.RawResponse)
+    : null
+
+  return (
+    <div className={!isLast && !expanded ? 'border-b border-border-subtle' : ''}>
+      {/* Clickable header */}
+      <button
+        onClick={onToggle}
+        className={`w-full flex items-center justify-between px-4 py-3 hover:bg-bg-secondary/60 transition-colors text-left cursor-pointer
+          ${expanded ? 'bg-bg-secondary/40' : ''}
+          ${!expanded && !isLast ? '' : ''}`}
+      >
+        <div className="flex items-center gap-3">
+          <svg
+            className={`w-3.5 h-3.5 text-text-muted transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`}
+            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+          <span className="font-medium text-text-primary">{svc.Name}</span>
+          {svc.latestStatus && <StatusBadge status={svc.latestStatus} />}
+        </div>
+        <HealthTimeline checks={svc.checks} />
+      </button>
+
+      {/* Expandable detail panel */}
+      <div
+        style={{ height: expanded ? height : 0 }}
+        className="overflow-hidden transition-[height] duration-300 ease-in-out"
+      >
+        <div ref={contentRef} className={`border-t border-border-subtle ${!isLast ? 'border-b border-border-subtle' : ''}`}>
+          <div className="px-5 py-4 bg-bg-secondary/30">
+            {/* Info grid */}
+            <div className="grid grid-cols-4 gap-4 text-sm mb-4">
+              <div>
+                <span className="text-text-muted text-xs block">Domain</span>
+                <span className="font-mono text-xs">{svc.Domain}</span>
+              </div>
+              <div>
+                <span className="text-text-muted text-xs block">Poll Interval</span>
+                <span>{svc.PollIntervalMinutes} min</span>
+              </div>
+              <div>
+                <span className="text-text-muted text-xs block">Last Checked</span>
+                <span className="text-xs">{latest ? new Date(latest.CheckedAt).toLocaleString() : '—'}</span>
+              </div>
+              <div>
+                <span className="text-text-muted text-xs block">Category</span>
+                <span>{svc.Category || '—'}</span>
+              </div>
+            </div>
+
+            {/* Need verify warning */}
+            {latest?.NeedVerify && (
+              <div className="bg-status-need-verify/10 border border-status-need-verify/20 rounded px-3 py-2 text-sm mb-4">
+                <span className="font-medium text-yellow-700">Need Verify</span>
+                <span className="text-text-primary ml-2 text-xs">{latest.NeedVerifyReason}</span>
+              </div>
+            )}
+
+            {/* Timeline expanded */}
+            <div className="mb-4">
+              <span className="text-text-muted text-xs block mb-1.5">Health History ({svc.checks.length} checks)</span>
+              <HealthTimeline checks={svc.checks} />
+            </div>
+
+            {/* Dependencies + API Metrics side by side */}
+            <div className="grid grid-cols-2 gap-4">
+              {/* Dependencies */}
+              {deepResponse?.dependencies && deepResponse.dependencies.length > 0 && (
+                <div>
+                  <span className="text-text-muted text-xs block mb-2">Dependencies</span>
+                  <div className="space-y-1">
+                    {deepResponse.dependencies.map((dep: any) => (
+                      <div key={dep.name} className="flex items-center justify-between text-sm bg-bg-card rounded px-3 py-1.5 border border-border-subtle">
+                        <span>
+                          <span className="font-medium">{dep.name}</span>
+                          <span className="text-text-muted text-xs ml-1.5">{dep.type}</span>
+                        </span>
+                        <StatusBadge status={dep.status} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* API Metrics */}
+              {deepResponse?.api_metrics?.endpoints && deepResponse.api_metrics.endpoints.length > 0 && (
+                <div>
+                  <span className="text-text-muted text-xs block mb-2">API Metrics ({deepResponse.api_metrics.period})</span>
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="text-text-muted">
+                        <th className="text-left py-1 font-normal">Endpoint</th>
+                        <th className="text-right py-1 font-normal">2xx</th>
+                        <th className="text-right py-1 font-normal">5xx</th>
+                        <th className="text-right py-1 font-normal">Rate</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {deepResponse.api_metrics.endpoints.map((ep: any) => {
+                        const rate = ep.total > 0 ? ((ep.status_2xx / ep.total) * 100).toFixed(1) : '—'
+                        return (
+                          <tr key={ep.path} className="border-t border-border-subtle">
+                            <td className="py-1 font-mono">{ep.path}</td>
+                            <td className="py-1 text-right text-green-600">{ep.status_2xx}</td>
+                            <td className="py-1 text-right text-red-600">{ep.status_5xx}</td>
+                            <td className="py-1 text-right font-medium">{rate}%</td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

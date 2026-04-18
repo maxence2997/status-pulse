@@ -2,9 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { AuthContext, useAuthProvider } from './hooks/useAuth'
 import { ServiceStatusPage } from './pages/ServiceStatusPage'
-import { ServiceDetailPage } from './pages/ServiceDetailPage'
 import { DomainStatusPage } from './pages/DomainStatusPage'
-import { DomainDetailPage } from './pages/DomainDetailPage'
 import { DomainManagePage } from './pages/admin/DomainManagePage'
 import { ServiceManagePage } from './pages/admin/ServiceManagePage'
 import { IncidentManagePage } from './pages/admin/IncidentManagePage'
@@ -21,9 +19,7 @@ export default function App() {
           <Route element={<Layout />}>
             {/* Public pages */}
             <Route path="/" element={<ServiceStatusPage />} />
-            <Route path="/services/:id" element={<ServiceDetailPage />} />
             <Route path="/domains" element={<DomainStatusPage />} />
-            <Route path="/domains/:id" element={<DomainDetailPage />} />
 
             {/* Authenticated pages */}
             <Route path="/admin/domains" element={<DomainManagePage />} />

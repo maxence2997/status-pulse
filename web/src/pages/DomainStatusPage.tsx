@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { CertStatusBadge } from '../components/StatusBadge'
 import { Pagination } from '../components/Pagination'
 import type { Domain, DomainCertCheck, PaginatedResponse } from '../types'
+import type { CertDetail, CertChainItem } from '../types/cert'
 
 interface DomainWithCert extends Domain {
   latestCheck?: DomainCertCheck
@@ -15,6 +15,7 @@ export function DomainStatusPage() {
   const [limit, setLimit] = useState(10)
   const [offset, setOffset] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
 
   useEffect(() => {
     setLoading(true)
@@ -37,6 +38,10 @@ export function DomainStatusPage() {
       .finally(() => setLoading(false))
   }, [limit, offset])
 
+  const toggle = (id: string) => {
+    setExpandedId((prev) => (prev === id ? null : id))
+  }
+
   return (
     <div>
       <h1 className="text-2xl font-semibold mb-6">Domain Certificate Status</h1>
@@ -46,36 +51,16 @@ export function DomainStatusPage() {
       ) : domains.length === 0 ? (
         <p className="text-text-secondary">No domains monitored yet.</p>
       ) : (
-        <div className="bg-bg-card rounded-lg border border-border-default divide-y divide-border-subtle">
-          {domains.map((d) => {
-            const check = d.latestCheck
-            const daysRemaining = check?.ExpiresAt
-              ? Math.ceil((new Date(check.ExpiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-              : null
-
-            return (
-              <Link key={d.ID} to={`/domains/${d.ID}`} className="px-4 py-3 flex items-center justify-between hover:bg-bg-secondary transition-colors block">
-                <div>
-                  <span className="font-medium text-text-primary">{d.Domain}</span>
-                  {check && (
-                    <span className="text-sm text-text-muted ml-3">
-                      {check.ExpiresAt
-                        ? `Expires ${new Date(check.ExpiresAt).toLocaleDateString()}`
-                        : check.ErrorMsg || 'Unknown'}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-3">
-                  {daysRemaining !== null && (
-                    <span className={`text-sm font-medium ${daysRemaining <= 7 ? 'text-red-600' : daysRemaining <= 30 ? 'text-yellow-600' : 'text-green-600'}`}>
-                      {daysRemaining}d
-                    </span>
-                  )}
-                  {check && <CertStatusBadge status={check.Status} />}
-                </div>
-              </Link>
-            )
-          })}
+        <div className="bg-bg-card rounded-lg border border-border-default">
+          {domains.map((d, i) => (
+            <DomainRow
+              key={d.ID}
+              domain={d}
+              expanded={expandedId === d.ID}
+              onToggle={() => toggle(d.ID)}
+              isLast={i === domains.length - 1}
+            />
+          ))}
         </div>
       )}
 
@@ -86,6 +71,201 @@ export function DomainStatusPage() {
         onPageChange={setOffset}
         onLimitChange={(l) => { setLimit(l); setOffset(0) }}
       />
+    </div>
+  )
+}
+
+function DomainRow({ domain, expanded, onToggle, isLast }: {
+  domain: DomainWithCert
+  expanded: boolean
+  onToggle: () => void
+  isLast: boolean
+}) {
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState(0)
+  const [certDetail, setCertDetail] = useState<CertDetail | null>(null)
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [detailError, setDetailError] = useState<string | null>(null)
+  const [certChecks, setCertChecks] = useState<DomainCertCheck[]>([])
+  const fetchedRef = useRef(false)
+
+  // Fetch cert detail on first expand.
+  useEffect(() => {
+    if (expanded && !fetchedRef.current) {
+      fetchedRef.current = true
+      setDetailLoading(true)
+      Promise.all([
+        api.get<CertDetail>(`/domains/${domain.ID}/cert-detail`).catch((err) => {
+          setDetailError(err.message)
+          return null
+        }),
+        api.get<DomainCertCheck[]>(`/domains/${domain.ID}/cert-checks`).catch(() => []),
+      ]).then(([detail, checks]) => {
+        if (detail) setCertDetail(detail)
+        setCertChecks(checks ?? [])
+      }).finally(() => setDetailLoading(false))
+    }
+  }, [expanded, domain.ID])
+
+  // Recalculate height when content changes.
+  useEffect(() => {
+    if (contentRef.current) {
+      setHeight(contentRef.current.scrollHeight)
+    }
+  }, [expanded, certDetail, detailLoading, detailError, certChecks])
+
+  const check = domain.latestCheck
+  const daysRemaining = check?.ExpiresAt
+    ? Math.ceil((new Date(check.ExpiresAt).getTime() - Date.now()) / 86400000)
+    : null
+
+  return (
+    <div className={!isLast && !expanded ? 'border-b border-border-subtle' : ''}>
+      <button
+        onClick={onToggle}
+        className={`w-full flex items-center justify-between px-4 py-3 hover:bg-bg-secondary/60 transition-colors text-left cursor-pointer
+          ${expanded ? 'bg-bg-secondary/40' : ''}`}
+      >
+        <div className="flex items-center gap-3">
+          <svg
+            className={`w-3.5 h-3.5 text-text-muted transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`}
+            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+          <span className="font-medium text-text-primary">{domain.Domain}</span>
+          {check && (
+            <span className="text-sm text-text-muted">
+              {check.ExpiresAt
+                ? `Expires ${new Date(check.ExpiresAt).toLocaleDateString()}`
+                : check.ErrorMsg || 'Unknown'}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-3">
+          {daysRemaining !== null && (
+            <span className={`text-sm font-medium ${daysRemaining <= 7 ? 'text-red-600' : daysRemaining <= 30 ? 'text-yellow-600' : 'text-green-600'}`}>
+              {daysRemaining}d
+            </span>
+          )}
+          {check && <CertStatusBadge status={check.Status} />}
+        </div>
+      </button>
+
+      <div
+        style={{ height: expanded ? height : 0 }}
+        className="overflow-hidden transition-[height] duration-300 ease-in-out"
+      >
+        <div ref={contentRef} className={`border-t border-border-subtle ${!isLast ? 'border-b border-border-subtle' : ''}`}>
+          <div className="px-5 py-4 bg-bg-secondary/30">
+            {/* Loading */}
+            {detailLoading && (
+              <div className="flex items-center gap-3 py-4">
+                <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+                <span className="text-text-secondary text-sm">Checking TLS certificate...</span>
+              </div>
+            )}
+
+            {/* Error */}
+            {detailError && (
+              <div className="bg-status-unhealthy/10 border border-status-unhealthy/20 rounded px-3 py-2 text-sm mb-4">
+                <span className="font-medium text-red-700">Connection failed:</span>
+                <span className="text-text-primary ml-2">{detailError}</span>
+              </div>
+            )}
+
+            {certDetail && (
+              <>
+                {/* Connection info */}
+                <div className="grid grid-cols-6 gap-3 text-sm mb-4">
+                  <InfoCell label="IP" value={certDetail.ip} mono />
+                  <InfoCell label="Port" value={certDetail.port} />
+                  <InfoCell label="Protocol" value={certDetail.protocol} mono />
+                  <InfoCell label="Cipher" value={certDetail.cipher_suite} mono className="col-span-2" />
+                  <InfoCell label="Chain" value={certDetail.chain_valid ? 'Valid' : 'Invalid'} />
+                </div>
+
+                {certDetail.chain_error && (
+                  <p className="text-sm text-red-600 bg-red-50 rounded px-3 py-2 mb-4">{certDetail.chain_error}</p>
+                )}
+
+                {/* Certificate chain — compact */}
+                <div className="space-y-2 mb-4">
+                  <span className="text-text-muted text-xs block">Certificate Chain ({certDetail.chain.length})</span>
+                  {certDetail.chain.map((cert, i) => (
+                    <CompactCertCard key={i} cert={cert} index={i} total={certDetail.chain.length} />
+                  ))}
+                </div>
+              </>
+            )}
+
+            {/* Recent checks */}
+            {certChecks.length > 0 && (
+              <div>
+                <span className="text-text-muted text-xs block mb-2">Recent Checks</span>
+                <div className="flex gap-1 flex-wrap">
+                  {certChecks.slice(0, 30).map((c) => (
+                    <div
+                      key={c.ID}
+                      className={`w-2 h-5 rounded-sm ${
+                        c.Status === 'normal' ? 'bg-status-healthy' :
+                        c.Status === 'expiring_soon' ? 'bg-status-need-verify' :
+                        c.Status === 'expired' ? 'bg-status-unhealthy' :
+                        'bg-gray-300'
+                      }`}
+                      title={`${c.Status} — ${new Date(c.CheckedAt).toLocaleString()}`}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function InfoCell({ label, value, mono, className }: { label: string; value: string; mono?: boolean; className?: string }) {
+  return (
+    <div className={className}>
+      <span className="text-text-muted text-xs block">{label}</span>
+      <span className={`text-xs ${mono ? 'font-mono' : ''}`}>{value}</span>
+    </div>
+  )
+}
+
+function CompactCertCard({ cert, index, total }: { cert: CertChainItem; index: number; total: number }) {
+  const label = index === 0 ? 'Leaf' : index === total - 1 ? 'Root' : 'Intermediate'
+  const now = Date.now()
+  const notAfter = new Date(cert.not_after).getTime()
+  const isExpired = now > notAfter
+  const daysRemaining = Math.ceil((notAfter - now) / 86400000)
+
+  return (
+    <div className="bg-bg-card rounded border border-border-subtle px-3 py-2">
+      <div className="flex items-center justify-between mb-1">
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-medium text-text-muted bg-bg-secondary border border-border-default rounded-full px-1.5 py-0.5">
+            {label}
+          </span>
+          {cert.is_ca && <span className="text-[10px] bg-accent/10 text-accent rounded px-1 py-0.5">CA</span>}
+          <span className="font-mono text-xs text-text-primary break-all">{cert.subject}</span>
+        </div>
+        {index === 0 && (
+          <span className={`text-[10px] font-medium whitespace-nowrap ml-2 ${isExpired ? 'text-red-600' : 'text-green-600'}`}>
+            {isExpired ? 'EXPIRED' : `${daysRemaining}d`}
+          </span>
+        )}
+      </div>
+      <div className="flex items-center gap-4 text-[11px] text-text-muted">
+        <span>{cert.signature_algorithm}</span>
+        <span>{cert.public_key_algorithm} {cert.public_key_bits}b</span>
+        <span>Valid: {new Date(cert.not_before).toLocaleDateString()} — {new Date(cert.not_after).toLocaleDateString()}</span>
+        {cert.dns_names && cert.dns_names.length > 0 && (
+          <span className="font-mono">{cert.dns_names.join(', ')}</span>
+        )}
+      </div>
     </div>
   )
 }
