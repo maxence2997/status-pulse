@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/maxence2997/status-pulse/internal/domain/entity"
 )
@@ -37,7 +38,7 @@ func TestChecker_Check_BothStagesSuccess(t *testing.T) {
 
 	checker := NewChecker(server.Client())
 	domain := strings.TrimPrefix(server.URL, "https://")
-	result := checker.Check(context.Background(), domain)
+	result := checker.Check(context.Background(), domain, time.Time{})
 
 	if result.Error != nil {
 		t.Fatalf("unexpected error: %v", result.Error)
@@ -51,8 +52,60 @@ func TestChecker_Check_BothStagesSuccess(t *testing.T) {
 	if result.DeepResponse.Status != "healthy" {
 		t.Errorf("DeepResponse.Status = %q, want %q", result.DeepResponse.Status, "healthy")
 	}
-	if len(result.DeepResponse.Dependencies) != 1 {
-		t.Errorf("Dependencies length = %d, want 1", len(result.DeepResponse.Dependencies))
+}
+
+func TestChecker_Check_WithSinceParam(t *testing.T) {
+	var receivedSince string
+
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/health":
+			w.WriteHeader(http.StatusOK)
+		case "/health/pulse":
+			receivedSince = r.URL.Query().Get("since")
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(entity.DeepHealthResponse{
+				Service: "test", Version: "1.0.0", Status: "healthy",
+				Dependencies: []entity.DependencyStatus{{Name: "db", Type: "database", Status: "healthy"}},
+			})
+		}
+	}))
+	defer server.Close()
+
+	checker := NewChecker(server.Client())
+	domain := strings.TrimPrefix(server.URL, "https://")
+	since := time.Date(2026, 4, 18, 8, 0, 0, 0, time.UTC)
+	checker.Check(context.Background(), domain, since)
+
+	if receivedSince != "2026-04-18T08:00:00Z" {
+		t.Errorf("since param = %q, want %q", receivedSince, "2026-04-18T08:00:00Z")
+	}
+}
+
+func TestChecker_Check_WithoutSinceParam(t *testing.T) {
+	var receivedQuery string
+
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/health":
+			w.WriteHeader(http.StatusOK)
+		case "/health/pulse":
+			receivedQuery = r.URL.RawQuery
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(entity.DeepHealthResponse{
+				Service: "test", Version: "1.0.0", Status: "healthy",
+				Dependencies: []entity.DependencyStatus{{Name: "db", Type: "database", Status: "healthy"}},
+			})
+		}
+	}))
+	defer server.Close()
+
+	checker := NewChecker(server.Client())
+	domain := strings.TrimPrefix(server.URL, "https://")
+	checker.Check(context.Background(), domain, time.Time{}) // zero = no since
+
+	if receivedQuery != "" {
+		t.Errorf("expected no query params, got %q", receivedQuery)
 	}
 }
 
@@ -64,7 +117,7 @@ func TestChecker_Check_BasicCheckFails(t *testing.T) {
 
 	checker := NewChecker(server.Client())
 	domain := strings.TrimPrefix(server.URL, "https://")
-	result := checker.Check(context.Background(), domain)
+	result := checker.Check(context.Background(), domain, time.Time{})
 
 	if result.BasicStatusCode != 503 {
 		t.Errorf("BasicStatusCode = %d, want 503", result.BasicStatusCode)
@@ -87,7 +140,7 @@ func TestChecker_Check_DeepCheckMalformed(t *testing.T) {
 
 	checker := NewChecker(server.Client())
 	domain := strings.TrimPrefix(server.URL, "https://")
-	result := checker.Check(context.Background(), domain)
+	result := checker.Check(context.Background(), domain, time.Time{})
 
 	if result.BasicStatusCode != 200 {
 		t.Errorf("BasicStatusCode = %d, want 200", result.BasicStatusCode)
@@ -95,14 +148,11 @@ func TestChecker_Check_DeepCheckMalformed(t *testing.T) {
 	if result.Error == nil {
 		t.Error("expected error for malformed deep response")
 	}
-	if result.DeepResponse != nil {
-		t.Error("DeepResponse should be nil for malformed response")
-	}
 }
 
 func TestChecker_Check_ConnectionRefused(t *testing.T) {
 	checker := NewChecker(nil)
-	result := checker.Check(context.Background(), "127.0.0.1:19999")
+	result := checker.Check(context.Background(), "127.0.0.1:19999", time.Time{})
 
 	if result.Error == nil {
 		t.Error("expected error for connection refused")

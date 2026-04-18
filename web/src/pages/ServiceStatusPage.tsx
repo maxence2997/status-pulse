@@ -5,6 +5,14 @@ import { HealthTimeline } from '../components/HealthTimeline'
 import { Pagination } from '../components/Pagination'
 import type { Service, HealthCheck, Incident, PaginatedResponse, ServiceStatus } from '../types'
 
+function formatTimeRange(since: string, until: string): string {
+  const s = new Date(since)
+  const u = new Date(until)
+  const diffMin = Math.round((u.getTime() - s.getTime()) / 60000)
+  const time = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return `${time(s)} — ${time(u)}, ${diffMin}m`
+}
+
 interface ServiceWithHealth extends Service {
   latestStatus?: ServiceStatus
   checks: HealthCheck[]
@@ -221,7 +229,12 @@ function ServiceRow({ svc, expanded, onToggle, isLast }: {
               {/* API Metrics */}
               {deepResponse?.api_metrics?.endpoints && deepResponse.api_metrics.endpoints.length > 0 && (
                 <div>
-                  <span className="text-text-muted text-xs block mb-2">API Metrics ({deepResponse.api_metrics.period})</span>
+                  <span className="text-text-muted text-xs block mb-2">
+                    API Metrics
+                    {deepResponse.api_metrics.since && deepResponse.api_metrics.until && (
+                      <span className="ml-1">({formatTimeRange(deepResponse.api_metrics.since, deepResponse.api_metrics.until)})</span>
+                    )}
+                  </span>
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="text-text-muted">

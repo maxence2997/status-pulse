@@ -25,7 +25,7 @@ func NewChecker(client *http.Client) *Checker {
 	return &Checker{client: client}
 }
 
-func (c *Checker) Check(ctx context.Context, domain string) port.HealthCheckResult {
+func (c *Checker) Check(ctx context.Context, domain string, since time.Time) port.HealthCheckResult {
 	// Stage 1: basic health check.
 	basicURL := fmt.Sprintf("https://%s/health", domain)
 	basicStatus, err := c.doGet(ctx, basicURL)
@@ -40,8 +40,11 @@ func (c *Checker) Check(ctx context.Context, domain string) port.HealthCheckResu
 		return port.HealthCheckResult{BasicStatusCode: basicStatus}
 	}
 
-	// Stage 2: deep health check.
+	// Stage 2: deep health check with ?since= parameter.
 	deepURL := fmt.Sprintf("https://%s/health/pulse", domain)
+	if !since.IsZero() {
+		deepURL += "?since=" + since.Format(time.RFC3339)
+	}
 	deepResp, err := c.doGetJSON(ctx, deepURL)
 	if err != nil {
 		// Deep check failure is not fatal — return basic success with error note.

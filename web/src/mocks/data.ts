@@ -21,7 +21,8 @@ interface ServiceDeepConfig {
   version: string
   dependencies: { name: string; type: string; status: string; message?: string }[]
   apiMetrics?: {
-    period: string
+    since: string
+    until: string
     endpoints: { path: string; total: number; status_2xx: number; status_4xx: number; status_5xx: number }[]
   }
   needVerifyReason?: string
@@ -37,7 +38,8 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
       { name: 'inventory-service', type: 'service', status: 'healthy' },
     ],
     apiMetrics: {
-      period: '5m',
+      since: '',
+      until: '',
       endpoints: [
         { path: 'POST /api/orders', total: 1200, status_2xx: 1150, status_4xx: 40, status_5xx: 10 },
         { path: 'GET /api/orders/:id', total: 3400, status_2xx: 3380, status_4xx: 20, status_5xx: 0 },
@@ -56,7 +58,8 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
       { name: 'redis', type: 'cache', status: 'healthy' },
     ],
     apiMetrics: {
-      period: '5m',
+      since: '',
+      until: '',
       endpoints: [
         { path: 'POST /api/payments', total: 800, status_2xx: 680, status_4xx: 20, status_5xx: 100 },
         { path: 'POST /api/payments/:id/refund', total: 150, status_2xx: 145, status_4xx: 3, status_5xx: 2 },
@@ -76,7 +79,8 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
       { name: 'auth0', type: 'service', status: 'healthy' },
     ],
     apiMetrics: {
-      period: '5m',
+      since: '',
+      until: '',
       endpoints: [
         { path: 'POST /api/users', total: 320, status_2xx: 310, status_4xx: 10, status_5xx: 0 },
         { path: 'GET /api/users/:id', total: 8900, status_2xx: 8895, status_4xx: 5, status_5xx: 0 },
@@ -96,7 +100,8 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
       { name: 'telegram-bot-api', type: 'service', status: 'healthy' },
     ],
     apiMetrics: {
-      period: '5m',
+      since: '',
+      until: '',
       endpoints: [
         { path: 'POST /api/notifications/send', total: 4500, status_2xx: 4480, status_4xx: 5, status_5xx: 15 },
         { path: 'GET /api/notifications/:id/status', total: 1200, status_2xx: 1200, status_4xx: 0, status_5xx: 0 },
@@ -113,7 +118,8 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
       { name: 's3', type: 'storage', status: 'healthy' },
     ],
     apiMetrics: {
-      period: '5m',
+      since: '',
+      until: '',
       endpoints: [
         { path: 'GET /api/inventory/:sku', total: 6700, status_2xx: 6700, status_4xx: 0, status_5xx: 0 },
         { path: 'PUT /api/inventory/:sku/stock', total: 890, status_2xx: 890, status_4xx: 0, status_5xx: 0 },
@@ -130,7 +136,8 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
       { name: 'redis', type: 'cache', status: 'healthy' },
     ],
     apiMetrics: {
-      period: '5m',
+      since: '',
+      until: '',
       endpoints: [
         { path: 'GET /api/search', total: 12000, status_2xx: 11950, status_4xx: 50, status_5xx: 0 },
         { path: 'GET /api/search/suggest', total: 8500, status_2xx: 8500, status_4xx: 0, status_5xx: 0 },
@@ -153,7 +160,8 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
       { name: 'api-gateway', type: 'service', status: 'healthy' },
     ],
     apiMetrics: {
-      period: '5m',
+      since: '',
+      until: '',
       endpoints: [
         { path: 'GET /api/admin/dashboard', total: 120, status_2xx: 120, status_4xx: 0, status_5xx: 0 },
         { path: 'GET /api/admin/users', total: 85, status_2xx: 85, status_4xx: 0, status_5xx: 0 },
@@ -170,7 +178,8 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
       { name: 'redis', type: 'cache', status: 'healthy' },
     ],
     apiMetrics: {
-      period: '5m',
+      since: '',
+      until: '',
       endpoints: [
         { path: 'GET /api/v2/feed', total: 5000, status_2xx: 4950, status_4xx: 45, status_5xx: 5 },
         { path: 'POST /api/v2/actions', total: 1200, status_2xx: 1190, status_4xx: 8, status_5xx: 2 },
@@ -219,7 +228,13 @@ function generateChecks(serviceId: string, count: number, profile: ServiceStatus
         status,
         dependencies: deps,
         // Only include api_metrics on latest check (like real responses).
-        ...(isLatest && cfg?.apiMetrics ? { api_metrics: cfg.apiMetrics } : {}),
+        ...(isLatest && cfg?.apiMetrics ? {
+          api_metrics: {
+            ...cfg.apiMetrics,
+            since: ago(intervalMin),
+            until: ago(0),
+          },
+        } : {}),
       },
       CheckedAt: ago((count - i) * intervalMin),
     }

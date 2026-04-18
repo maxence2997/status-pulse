@@ -44,7 +44,6 @@ var Services = []ServiceFixture{
 			{Name: "payment-service", Type: "service", Status: "healthy"},
 		},
 		APIMetrics: &entity.APIMetrics{
-			Period: "5m",
 			Endpoints: []entity.EndpointMetric{
 				{Path: "POST /api/orders", Total: 1200, Status2xx: 1150, Status4xx: 40, Status5xx: 10},
 				{Path: "GET /api/orders/:id", Total: 3400, Status2xx: 3380, Status4xx: 20, Status5xx: 0},
@@ -67,7 +66,6 @@ var Services = []ServiceFixture{
 			{Name: "stripe-api", Type: "service", Status: "degraded", Message: "elevated latency p99=2.3s"},
 		},
 		APIMetrics: &entity.APIMetrics{
-			Period: "5m",
 			Endpoints: []entity.EndpointMetric{
 				{Path: "POST /api/payments", Total: 800, Status2xx: 680, Status4xx: 20, Status5xx: 100},
 				{Path: "POST /api/refunds", Total: 150, Status2xx: 145, Status4xx: 3, Status5xx: 2},
@@ -137,7 +135,6 @@ var Services = []ServiceFixture{
 			{Name: "redis", Type: "cache", Status: "healthy"},
 		},
 		APIMetrics: &entity.APIMetrics{
-			Period: "5m",
 			Endpoints: []entity.EndpointMetric{
 				{Path: "GET /api/v2/feed", Total: 5000, Status2xx: 4950, Status4xx: 45, Status5xx: 5},
 				{Path: "POST /api/v2/actions", Total: 1200, Status2xx: 1190, Status4xx: 8, Status5xx: 2},

@@ -63,7 +63,7 @@ func TestDetectContradiction(t *testing.T) {
 			resp: &entity.DeepHealthResponse{
 				Status: "healthy",
 				APIMetrics: &entity.APIMetrics{
-					Period: "5m",
+					Since: "2026-04-18T08:00:00Z", Until: "2026-04-18T08:05:00Z",
 					Endpoints: []entity.EndpointMetric{
 						{Path: "POST /api/orders", Total: 100, Status5xx: 15},
 					},
@@ -81,7 +81,7 @@ func TestDetectContradiction(t *testing.T) {
 			resp: &entity.DeepHealthResponse{
 				Status: "healthy",
 				APIMetrics: &entity.APIMetrics{
-					Period: "5m",
+					Since: "2026-04-18T08:00:00Z", Until: "2026-04-18T08:05:00Z",
 					Endpoints: []entity.EndpointMetric{
 						{Path: "GET /api/items", Total: 100, Status5xx: 10},
 					},
@@ -97,7 +97,7 @@ func TestDetectContradiction(t *testing.T) {
 			resp: &entity.DeepHealthResponse{
 				Status: "degraded",
 				APIMetrics: &entity.APIMetrics{
-					Period: "5m",
+					Since: "2026-04-18T08:00:00Z", Until: "2026-04-18T08:05:00Z",
 					Endpoints: []entity.EndpointMetric{
 						{Path: "POST /api/orders", Total: 100, Status5xx: 50},
 					},
@@ -145,7 +145,7 @@ func TestDetectContradiction(t *testing.T) {
 					{Name: "postgres", Status: "unhealthy"},
 				},
 				APIMetrics: &entity.APIMetrics{
-					Period: "5m",
+					Since: "2026-04-18T08:00:00Z", Until: "2026-04-18T08:05:00Z",
 					Endpoints: []entity.EndpointMetric{
 						{Path: "POST /api/orders", Total: 100, Status5xx: 20},
 					},
@@ -170,7 +170,7 @@ func TestDetectContradiction(t *testing.T) {
 			resp: &entity.DeepHealthResponse{
 				Status: "healthy",
 				APIMetrics: &entity.APIMetrics{
-					Period: "5m",
+					Since: "2026-04-18T08:00:00Z", Until: "2026-04-18T08:05:00Z",
 					Endpoints: []entity.EndpointMetric{
 						{Path: "GET /api/items", Total: 0, Status5xx: 0},
 					},

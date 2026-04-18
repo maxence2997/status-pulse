@@ -57,7 +57,8 @@ type DependencyStatus struct {
 }
 
 type APIMetrics struct {
-	Period    string           `json:"period"`
+	Since     string           `json:"since"`              // ISO8601 start of measurement window
+	Until     string           `json:"until"`              // ISO8601 end of measurement window
 	Endpoints []EndpointMetric `json:"endpoints"`
 }
 

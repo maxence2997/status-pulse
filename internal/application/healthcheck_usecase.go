@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"go.uber.org/zap"
 
@@ -32,17 +33,32 @@ func NewHealthCheckUseCase(
 
 // Execute performs a two-stage health check for the given service,
 // applies contradiction detection, and persists the result.
+// It looks up the last check time and passes it as the "since" parameter
+// so the service can scope api_metrics to the window since the last check.
 func (uc *HealthCheckUseCase) Execute(ctx context.Context, svc *entity.Service) (*entity.HealthCheck, error) {
-	result := uc.healthChecker.Check(ctx, svc.Domain)
+	// Look up when we last checked this service.
+	var since time.Time
+	lastCheck, err := uc.healthCheckRepo.GetLatestByServiceID(ctx, svc.ID)
+	if err != nil {
+		uc.logger.Warn("failed to get last check time, proceeding without since",
+			zap.String("service", svc.Name),
+			zap.Error(err),
+		)
+	}
+	if lastCheck != nil {
+		since = lastCheck.CheckedAt
+	}
+
+	result := uc.healthChecker.Check(ctx, svc.Domain, since)
 
 	// Apply contradiction detection.
 	contradiction := service.DetectContradiction(result.BasicStatusCode, result.DeepResponse)
 
 	hc := &entity.HealthCheck{
-		ServiceID:       svc.ID,
-		BasicStatus:     result.BasicStatusCode,
-		EffectiveStatus: contradiction.EffectiveStatus,
-		NeedVerify:      contradiction.NeedVerify,
+		ServiceID:        svc.ID,
+		BasicStatus:      result.BasicStatusCode,
+		EffectiveStatus:  contradiction.EffectiveStatus,
+		NeedVerify:       contradiction.NeedVerify,
 		NeedVerifyReason: contradiction.NeedVerifyReason,
 	}
 

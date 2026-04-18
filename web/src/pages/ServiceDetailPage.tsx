@@ -5,6 +5,14 @@ import { StatusBadge } from '../components/StatusBadge'
 import { HealthTimeline } from '../components/HealthTimeline'
 import type { Service, HealthCheck } from '../types'
 
+function formatTimeRange(since: string, until: string): string {
+  const s = new Date(since)
+  const u = new Date(until)
+  const diffMin = Math.round((u.getTime() - s.getTime()) / 60000)
+  const time = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return `${time(s)} — ${time(u)}, ${diffMin}m`
+}
+
 export function ServiceDetailPage() {
   const { id } = useParams<{ id: string }>()
   const [service, setService] = useState<Service | null>(null)
@@ -81,7 +89,13 @@ export function ServiceDetailPage() {
       {/* API Metrics */}
       {deepResponse?.api_metrics?.endpoints && deepResponse.api_metrics.endpoints.length > 0 && (
         <div className="bg-bg-card rounded-lg border border-border-default p-6">
-          <h2 className="text-lg font-semibold mb-4">API Metrics <span className="text-sm font-normal text-text-muted">({deepResponse.api_metrics.period})</span></h2>
+          <h2 className="text-lg font-semibold mb-4">API Metrics
+            {deepResponse.api_metrics.since && deepResponse.api_metrics.until && (
+              <span className="text-sm font-normal text-text-muted ml-2">
+                ({formatTimeRange(deepResponse.api_metrics.since, deepResponse.api_metrics.until)})
+              </span>
+            )}
+          </h2>
           <table className="w-full text-sm">
             <thead>
               <tr className="text-text-secondary border-b border-border-default">

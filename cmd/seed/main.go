@@ -121,12 +121,22 @@ func main() {
 				}
 			}
 
+			// Set api_metrics time window based on check position.
+			checkedAt := time.Now().Add(-time.Duration(HealthChecksPerService-i) * time.Duration(svc.PollIntervalMinutes) * time.Minute)
+			var metrics *entity.APIMetrics
+			if fix.APIMetrics != nil {
+				m := *fix.APIMetrics
+				m.Since = checkedAt.Add(-time.Duration(svc.PollIntervalMinutes) * time.Minute).Format(time.RFC3339)
+				m.Until = checkedAt.Format(time.RFC3339)
+				metrics = &m
+			}
+
 			deepResp := entity.DeepHealthResponse{
 				Service:      svc.Name,
 				Version:      "1.0.0",
 				Status:       string(status),
 				Dependencies: depsClone,
-				APIMetrics:   fix.APIMetrics,
+				APIMetrics:   metrics,
 			}
 			raw, _ := json.Marshal(deepResp)
 
@@ -144,7 +154,7 @@ func main() {
 				NeedVerify:       needVerify,
 				NeedVerifyReason: reason,
 				RawResponse:      raw,
-				CheckedAt:        time.Now().Add(-time.Duration(HealthChecksPerService-i) * time.Duration(svc.PollIntervalMinutes) * time.Minute),
+				CheckedAt:        checkedAt,
 			})
 		}
 		fmt.Printf("  [seeded] %s — %d checks\n", svc.Name, HealthChecksPerService)
