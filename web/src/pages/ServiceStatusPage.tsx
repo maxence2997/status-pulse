@@ -238,11 +238,11 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
               <AttentionBanner reason={latest.NeedVerifyReason} />
             )}
 
-            {/* Dependencies + API Metrics stacked */}
-            <div>
+            {/* Dependencies + API Metrics side by side */}
+            <div className="grid grid-cols-2 gap-4">
               {/* Dependencies */}
               {deepResponse?.dependencies && deepResponse.dependencies.length > 0 && (
-                <>
+                <div>
                   <span className="text-text-muted text-xs block mb-1.5">Dependencies</span>
                   <div className="bg-bg-card rounded border border-border-subtle divide-y divide-border-subtle overflow-hidden">
                     {deepResponse.dependencies.map((dep: any) => (
@@ -255,13 +255,13 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
                       </div>
                     ))}
                   </div>
-                </>
+                </div>
               )}
 
               {/* API Metrics */}
               {deepResponse?.api_metrics?.endpoints && deepResponse.api_metrics.endpoints.length > 0 && (
-                <>
-                  <span className="text-text-muted text-xs block mb-1.5 mt-3">
+                <div>
+                  <span className="text-text-muted text-xs block mb-1.5">
                     API Metrics
                     {deepResponse.api_metrics.since && deepResponse.api_metrics.until && (
                       <span className="ml-1">({formatTimeRange(deepResponse.api_metrics.since, deepResponse.api_metrics.until)})</span>
@@ -284,7 +284,7 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
                     })}
                   </div>
                   <p className="text-[10px] text-text-muted mt-1">*4xx not counted as failures in success rate</p>
-                </>
+                </div>
               )}
             </div>
 
