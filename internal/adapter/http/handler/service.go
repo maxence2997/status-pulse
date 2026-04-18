@@ -21,6 +21,10 @@ func NewServiceHandler(serviceUC *application.ServiceUseCase, logger *zap.Logger
 	return &ServiceHandler{serviceUC: serviceUC, logger: logger}
 }
 
+func (h *ServiceHandler) ListCategories(c *gin.Context) {
+	c.JSON(http.StatusOK, entity.PredefinedCategories)
+}
+
 func (h *ServiceHandler) List(c *gin.Context) {
 	category := c.Query("category")
 	limit, offset := parsePagination(c)
@@ -90,6 +94,10 @@ func (h *ServiceHandler) Create(c *gin.Context) {
 	}
 	if req.Name == "" || req.Domain == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "name and domain are required"})
+		return
+	}
+	if req.Category == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "category is required"})
 		return
 	}
 	if req.PollIntervalMinutes < 1 || req.PollIntervalMinutes > 15 {

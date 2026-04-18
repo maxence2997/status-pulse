@@ -19,3 +19,4 @@ web/dist/
 # Environment
 .env
 .env.local
+.gstack/

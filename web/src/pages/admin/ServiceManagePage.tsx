@@ -3,6 +3,8 @@ import { api } from '../../api/client'
 import { Pagination } from '../../components/Pagination'
 import type { Service, PaginatedResponse } from '../../types'
 
+const PREDEFINED_CATEGORIES = ['backend', 'frontend', 'gateway', 'infrastructure', 'third-party']
+
 export function ServiceManagePage() {
   const [services, setServices] = useState<Service[]>([])
   const [total, setTotal] = useState(0)
@@ -10,7 +12,10 @@ export function ServiceManagePage() {
   const [offset, setOffset] = useState(0)
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Service | null>(null)
-  const [form, setForm] = useState({ name: '', category: '', domain: '', pollInterval: '5', notifyEmails: '' })
+  const [form, setForm] = useState({ name: '', category: '', customCategory: '', domain: '', pollInterval: '5', notifyEmails: '' })
+
+  const isCustomCategory = form.category === '__other'
+  const effectiveCategory = isCustomCategory ? form.customCategory : form.category
 
   const load = () => {
     api.get<PaginatedResponse<Service>>(`/services?limit=${limit}&offset=${offset}`)
@@ -24,7 +29,7 @@ export function ServiceManagePage() {
     e.preventDefault()
     const data = {
       name: form.name,
-      category: form.category,
+      category: effectiveCategory,
       domain: form.domain,
       poll_interval_minutes: parseInt(form.pollInterval),
       notify_emails: form.notifyEmails.split(',').map((s) => s.trim()).filter(Boolean),
@@ -35,9 +40,7 @@ export function ServiceManagePage() {
       } else {
         await api.post('/services', data)
       }
-      setShowForm(false)
-      setEditing(null)
-      setForm({ name: '', category: '', domain: '', pollInterval: '5', notifyEmails: '' })
+      resetForm()
       load()
     } catch (err: any) {
       alert(err.message)
@@ -54,10 +57,20 @@ export function ServiceManagePage() {
     }
   }
 
+  const resetForm = () => {
+    setShowForm(false)
+    setEditing(null)
+    setForm({ name: '', category: '', customCategory: '', domain: '', pollInterval: '5', notifyEmails: '' })
+  }
+
   const startEdit = (s: Service) => {
+    const isPredefined = PREDEFINED_CATEGORIES.includes(s.Category)
     setEditing(s)
     setForm({
-      name: s.Name, category: s.Category, domain: s.Domain,
+      name: s.Name,
+      category: isPredefined ? s.Category : '__other',
+      customCategory: isPredefined ? '' : s.Category,
+      domain: s.Domain,
       pollInterval: String(s.PollIntervalMinutes),
       notifyEmails: s.NotifyEmails.join(', '),
     })
@@ -69,7 +82,7 @@ export function ServiceManagePage() {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">Manage Services</h1>
         <button
-          onClick={() => { setShowForm(true); setEditing(null); setForm({ name: '', category: '', domain: '', pollInterval: '5', notifyEmails: '' }) }}
+          onClick={() => { setShowForm(true); setEditing(null); setForm({ name: '', category: '', customCategory: '', domain: '', pollInterval: '5', notifyEmails: '' }) }}
           className="px-4 py-2 bg-accent text-white rounded-lg text-sm hover:bg-accent-hover transition-colors"
         >
           Add Service
@@ -86,8 +99,20 @@ export function ServiceManagePage() {
             </div>
             <div>
               <label className="block text-sm text-text-secondary mb-1">Category</label>
-              <input type="text" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="w-full border border-border-default rounded px-3 py-2 text-sm bg-bg-primary" />
+              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value, customCategory: '' })}
+                className="w-full border border-border-default rounded px-3 py-2 text-sm bg-bg-primary" required>
+                <option value="">Select...</option>
+                {PREDEFINED_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+                <option value="__other">Other (custom)</option>
+              </select>
+              {isCustomCategory && (
+                <input type="text" value={form.customCategory}
+                  onChange={(e) => setForm({ ...form, customCategory: e.target.value })}
+                  className="w-full border border-border-default rounded px-3 py-2 text-sm bg-bg-primary mt-2"
+                  placeholder="Enter custom category" required />
+              )}
             </div>
             <div>
               <label className="block text-sm text-text-secondary mb-1">Domain</label>
@@ -111,7 +136,7 @@ export function ServiceManagePage() {
             <button type="submit" className="px-4 py-2 bg-accent text-white rounded text-sm hover:bg-accent-hover">
               {editing ? 'Update' : 'Create'}
             </button>
-            <button type="button" onClick={() => { setShowForm(false); setEditing(null) }} className="px-4 py-2 border border-border-default rounded text-sm">Cancel</button>
+            <button type="button" onClick={resetForm} className="px-4 py-2 border border-border-default rounded text-sm">Cancel</button>
           </div>
           {!editing && (
             <p className="text-xs text-text-muted">Creating a service will auto-link domain monitoring.</p>

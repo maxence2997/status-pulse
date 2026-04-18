@@ -16,6 +16,26 @@ const (
 	StatusNeedVerify ServiceStatus = "need_verify"
 )
 
+type ServiceCategory string
+
+const (
+	CategoryBackend        ServiceCategory = "backend"
+	CategoryFrontend       ServiceCategory = "frontend"
+	CategoryGateway        ServiceCategory = "gateway"
+	CategoryInfrastructure ServiceCategory = "infrastructure"
+	CategoryThirdParty     ServiceCategory = "third-party"
+)
+
+// PredefinedCategories lists the built-in category options.
+// Any value not in this list is treated as a custom category.
+var PredefinedCategories = []ServiceCategory{
+	CategoryBackend,
+	CategoryFrontend,
+	CategoryGateway,
+	CategoryInfrastructure,
+	CategoryThirdParty,
+}
+
 type Service struct {
 	ID                  uuid.UUID
 	Name                string

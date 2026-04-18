@@ -23,6 +23,11 @@ export const mockApi = {
     await delay()
     const { base, params } = parseQuery(path)
 
+    // GET /services/categories
+    if (base === '/services/categories') {
+      return ['backend', 'frontend', 'gateway', 'infrastructure', 'third-party'] as T
+    }
+
     // GET /services
     if (base === '/services') {
       const limit = parseInt(params.get('limit') || '10')

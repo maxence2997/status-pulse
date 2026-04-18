@@ -46,6 +46,7 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 	r.GET("/api/domains/:id/cert-checks", deps.DomainHandler.GetCertChecks)
 	r.GET("/api/domains/:id/cert-detail", deps.DomainHandler.GetCertDetail)
 
+	r.GET("/api/services/categories", deps.ServiceHandler.ListCategories)
 	r.GET("/api/services", deps.ServiceHandler.List)
 	r.GET("/api/services/:id", deps.ServiceHandler.GetByID)
 	r.GET("/api/services/:id/health-checks", deps.ServiceHandler.GetHealthChecks)
