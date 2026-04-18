@@ -26,6 +26,23 @@
   --color-accent-hover: #4f46e5;
 }
 
+/* Dark mode overrides */
+.dark {
+  --color-bg-primary: #1a1a2e;
+  --color-bg-secondary: #222240;
+  --color-bg-card: #252545;
+
+  --color-text-primary: #e8e8f0;
+  --color-text-secondary: #9898b0;
+  --color-text-muted: #686880;
+
+  --color-border-default: #353560;
+  --color-border-subtle: #2a2a4a;
+
+  --color-accent: #818cf8;
+  --color-accent-hover: #6366f1;
+}
+
 body {
   margin: 0;
   background-color: var(--color-bg-primary);

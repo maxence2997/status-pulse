@@ -115,7 +115,7 @@ export function ServiceStatusPage() {
           {activeIncidents.map((incident) => (
             <div key={incident.ID} className="bg-status-unhealthy/10 border border-status-unhealthy/20 rounded-lg px-4 py-3">
               <div className="flex items-center gap-2 text-sm">
-                <span className="font-medium text-red-700">{incident.Status.toUpperCase()}</span>
+                <span className="font-medium text-red-700 dark:text-red-400">{incident.Status.toUpperCase()}</span>
                 <span className="text-text-primary">{incident.Title}</span>
                 <span className="text-text-muted ml-auto">{new Date(incident.CreatedAt).toLocaleString()}</span>
               </div>
@@ -193,7 +193,7 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
       <button
         onClick={onToggle}
         className={`w-full px-4 py-3 hover:bg-bg-secondary/60 transition-colors text-left cursor-pointer
-          ${expanded ? 'bg-bg-secondary/40' : ''}`}
+          ${expanded ? 'bg-bg-secondary/60' : ''}`}
       >
         {/* Line 1: name ... response time + status badge */}
         <div className="flex items-center gap-3 mb-2">
@@ -224,7 +224,7 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
         className="overflow-hidden transition-[height] duration-300 ease-in-out"
       >
         <div ref={contentRef} className={`border-t border-border-subtle ${!isLast ? 'border-b border-border-subtle' : ''}`}>
-          <div className="px-5 py-4 bg-bg-secondary/30">
+          <div className="px-5 py-4 bg-bg-secondary/50 border-l-3 border-accent/40 shadow-inner">
             {/* Info grid */}
             <div className="grid grid-cols-4 gap-4 text-sm mb-4">
               <div>
@@ -354,7 +354,7 @@ function SubscribeButton({ subscribed, onSubscribe, onUnsubscribe }: {
           animating ? 'scale-95' : ''
         } ${
           hovering
-            ? 'border-red-300 bg-red-50 text-red-600'
+            ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400'
             : 'border-accent/30 bg-accent/5 text-accent'
         }`}
       >
@@ -409,15 +409,15 @@ function AttentionBanner({ reason }: { reason: string }) {
   summary = summary.charAt(0).toUpperCase() + summary.slice(1)
 
   return (
-    <div className="bg-amber-50 border-l-4 border-status-need-verify rounded-r-lg px-4 py-3 mb-4">
+    <div className="bg-amber-50 dark:bg-amber-950/50 border-l-4 border-status-need-verify rounded-r-lg px-4 py-3 mb-4">
       <div className="flex items-center gap-2 mb-1.5">
-        <span className="text-base font-bold text-amber-800 tracking-wide">ATTENTION</span>
+        <span className="text-base font-bold text-amber-800 dark:text-amber-300 tracking-wide">ATTENTION</span>
       </div>
-      <p className="text-sm font-medium text-amber-900 mb-1">{summary}</p>
+      <p className="text-sm font-medium text-amber-900 dark:text-amber-200 mb-1">{summary}</p>
       {details.length > 0 && (
         <ul className="space-y-0.5 ml-1">
           {details.map((d, i) => (
-            <li key={i} className="text-sm text-amber-800 flex items-center gap-2">
+            <li key={i} className="text-sm text-amber-800 dark:text-amber-300 flex items-center gap-2">
               <span className="text-[6px] text-amber-400 flex-shrink-0">&#9679;</span>
               <span>{d.charAt(0).toUpperCase() + d.slice(1)}</span>
             </li>
