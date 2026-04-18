@@ -43,7 +43,7 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
       since: '',
       until: '',
       endpoints: [
-        { path: 'POST /api/orders', total: 1200, status_2xx: 1150, status_4xx: 40, status_5xx: 10 },
+        { path: 'POST /api/orders', total: 1200, status_2xx: 1006, status_4xx: 50, status_5xx: 144 },
         { path: 'GET /api/orders/:id', total: 3400, status_2xx: 3380, status_4xx: 20, status_5xx: 0 },
         { path: 'PUT /api/orders/:id/status', total: 890, status_2xx: 885, status_4xx: 3, status_5xx: 2 },
         { path: 'GET /api/orders', total: 2100, status_2xx: 2095, status_4xx: 5, status_5xx: 0 },
@@ -97,7 +97,7 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
   'svc-4': {
     version: '1.3.2',
     dependencies: [
-      { name: 'rabbitmq', type: 'queue', status: 'healthy' },
+      { name: 'rabbitmq', type: 'queue', status: 'unhealthy', message: 'connection refused' },
       { name: 'smtp-relay', type: 'service', status: 'healthy' },
       { name: 'firebase-fcm', type: 'service', status: 'healthy' },
       { name: 'telegram-bot-api', type: 'service', status: 'healthy' },
@@ -106,13 +106,13 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
       since: '',
       until: '',
       endpoints: [
-        { path: 'POST /api/notifications/send', total: 4500, status_2xx: 4480, status_4xx: 5, status_5xx: 15 },
+        { path: 'POST /api/notifications/send', total: 4500, status_2xx: 3800, status_4xx: 50, status_5xx: 650 },
         { path: 'GET /api/notifications/:id/status', total: 1200, status_2xx: 1200, status_4xx: 0, status_5xx: 0 },
-        { path: 'POST /api/v2/notifications/batch', total: 230, status_2xx: 228, status_4xx: 1, status_5xx: 1 },
+        { path: 'POST /api/v2/notifications/batch', total: 230, status_2xx: 180, status_4xx: 5, status_5xx: 45 },
         { path: 'GET /api/v2/notifications/templates', total: 90, status_2xx: 90, status_4xx: 0, status_5xx: 0 },
       ],
     },
-    needVerifyReason: 'service reports "degraded", but dependency "rabbitmq" is unhealthy; 5XX ratio on POST /api/notifications/send marginal at boundary',
+    needVerifyReason: 'service reports "degraded", but dependency "rabbitmq" is unhealthy: connection refused; 5XX ratio 14% on POST /api/notifications/send exceeds 10% threshold',
     forceLatestStatus: 'need_verify',
   },
   'svc-5': {
