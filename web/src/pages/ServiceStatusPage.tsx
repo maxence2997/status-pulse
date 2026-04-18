@@ -245,11 +245,13 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
               </div>
             </div>
 
-            {/* Need verify warning */}
+            {/* Contradiction alert */}
             {latest?.NeedVerify && (
-              <div className="bg-status-need-verify/10 border border-status-need-verify/20 rounded px-3 py-2 text-sm mb-4">
-                <span className="font-medium text-yellow-700">Need Verify</span>
-                <span className="text-text-primary ml-2 text-xs">{latest.NeedVerifyReason}</span>
+              <div className="bg-amber-50 border-l-4 border-status-need-verify rounded-r-lg px-4 py-3 mb-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-base font-bold text-amber-800 tracking-wide">ATTENTION</span>
+                </div>
+                <p className="text-sm text-amber-900 leading-relaxed">{latest.NeedVerifyReason}</p>
               </div>
             )}
 
