@@ -86,7 +86,6 @@ function DomainRow({ domain, expanded, onToggle, isLast }: {
   const [certDetail, setCertDetail] = useState<CertDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<string | null>(null)
-  const [certChecks, setCertChecks] = useState<DomainCertCheck[]>([])
   const fetchedRef = useRef(false)
 
   // Fetch cert detail on first expand.
@@ -94,16 +93,10 @@ function DomainRow({ domain, expanded, onToggle, isLast }: {
     if (expanded && !fetchedRef.current) {
       fetchedRef.current = true
       setDetailLoading(true)
-      Promise.all([
-        api.get<CertDetail>(`/domains/${domain.ID}/cert-detail`).catch((err) => {
-          setDetailError(err.message)
-          return null
-        }),
-        api.get<DomainCertCheck[]>(`/domains/${domain.ID}/cert-checks`).catch(() => []),
-      ]).then(([detail, checks]) => {
-        if (detail) setCertDetail(detail)
-        setCertChecks(checks ?? [])
-      }).finally(() => setDetailLoading(false))
+      api.get<CertDetail>(`/domains/${domain.ID}/cert-detail`)
+        .then(setCertDetail)
+        .catch((err) => setDetailError(err.message))
+        .finally(() => setDetailLoading(false))
     }
   }, [expanded, domain.ID])
 
@@ -112,7 +105,7 @@ function DomainRow({ domain, expanded, onToggle, isLast }: {
     if (contentRef.current) {
       setHeight(contentRef.current.scrollHeight)
     }
-  }, [expanded, certDetail, detailLoading, detailError, certChecks])
+  }, [expanded, certDetail, detailLoading, detailError])
 
   const check = domain.latestCheck
   const daysRemaining = check?.ExpiresAt
@@ -199,26 +192,6 @@ function DomainRow({ domain, expanded, onToggle, isLast }: {
               </>
             )}
 
-            {/* Recent checks */}
-            {certChecks.length > 0 && (
-              <div>
-                <span className="text-text-muted text-xs block mb-2">Recent Checks</span>
-                <div className="flex gap-1 flex-wrap">
-                  {certChecks.slice(0, 30).map((c) => (
-                    <div
-                      key={c.ID}
-                      className={`w-2 h-5 rounded-sm ${
-                        c.Status === 'normal' ? 'bg-status-healthy' :
-                        c.Status === 'expiring_soon' ? 'bg-status-need-verify' :
-                        c.Status === 'expired' ? 'bg-status-unhealthy' :
-                        'bg-gray-300'
-                      }`}
-                      title={`${c.Status} — ${new Date(c.CheckedAt).toLocaleString()}`}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>
