@@ -196,7 +196,7 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
         className={`w-full px-4 py-3 hover:bg-bg-secondary/60 transition-colors text-left cursor-pointer
           ${expanded ? 'bg-bg-secondary/40' : ''}`}
       >
-        {/* Line 1: name + status + response time */}
+        {/* Line 1: name ... response time + status badge */}
         <div className="flex items-center gap-3 mb-2">
           <svg
             className={`w-3.5 h-3.5 text-text-muted flex-shrink-0 transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`}
@@ -205,12 +205,13 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
           </svg>
           <span className="font-medium text-text-primary">{svc.Name}</span>
-          {svc.latestStatus && <StatusBadge status={svc.latestStatus} />}
+          <span className="flex-1" />
           {latestResponseTime > 0 && (
             <span className={`text-xs font-mono ${latestResponseTime > 1000 ? 'text-red-500' : latestResponseTime > 500 ? 'text-yellow-600' : 'text-text-muted'}`}>
               {latestResponseTime}ms
             </span>
           )}
+          {svc.latestStatus && <StatusBadge status={svc.latestStatus} />}
         </div>
         {/* Line 2: health timeline bar (full width) */}
         <div className="pl-6.5">
