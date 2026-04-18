@@ -110,7 +110,7 @@ export function ServiceStatusPage() {
           {activeIncidents.map((incident) => (
             <div key={incident.ID} className="bg-status-unhealthy/10 border border-status-unhealthy/20 rounded-lg px-4 py-3">
               <div className="flex items-center gap-2 text-sm">
-                <span className="font-medium text-red-700 dark:text-red-400">{incident.Status.toUpperCase()}</span>
+                <span className="font-medium text-red-400">{incident.Status.toUpperCase()}</span>
                 <span className="text-text-primary">{incident.Title}</span>
                 <span className="text-text-muted ml-auto">{new Date(incident.CreatedAt).toLocaleString()}</span>
               </div>
@@ -338,7 +338,7 @@ function SubscribeButton({ subscribed, onSubscribe, onUnsubscribe }: {
           animating ? 'scale-95' : ''
         } ${
           hovering
-            ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400'
+            ? 'border-red-700 bg-red-950/50 text-red-400'
             : 'border-accent/30 bg-accent/5 text-accent'
         }`}
       >
@@ -393,15 +393,15 @@ function AttentionBanner({ reason }: { reason: string }) {
   summary = summary.charAt(0).toUpperCase() + summary.slice(1)
 
   return (
-    <div className="bg-white dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 border-l-4 border-l-status-need-verify rounded-r-lg px-4 py-3 mb-4 shadow-sm">
+    <div className="bg-amber-950/50 border border-amber-800 border-l-4 border-l-status-need-verify rounded-r-lg px-4 py-3 mb-4">
       <div className="flex items-center gap-2 mb-1.5">
-        <span className="text-base font-bold text-amber-800 dark:text-amber-300 tracking-wide">ATTENTION</span>
+        <span className="text-base font-bold text-amber-300 tracking-wide">ATTENTION</span>
       </div>
-      <p className="text-sm font-medium text-amber-900 dark:text-amber-200 mb-1">{summary}</p>
+      <p className="text-sm font-medium text-amber-200 mb-1">{summary}</p>
       {details.length > 0 && (
         <ul className="space-y-0.5 ml-1">
           {details.map((d, i) => (
-            <li key={i} className="text-sm text-amber-800 dark:text-amber-300 flex items-center gap-2">
+            <li key={i} className="text-sm text-amber-300 flex items-center gap-2">
               <span className="text-[6px] text-amber-500 flex-shrink-0">&#9679;</span>
               <span>{d.charAt(0).toUpperCase() + d.slice(1)}</span>
             </li>

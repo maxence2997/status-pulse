@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  /* Claude-style warm background */
-  --color-bg-primary: #FAF9F6;
-  --color-bg-secondary: #F5F0EB;
-  --color-bg-card: #FFFFFF;
+  /* Dark theme */
+  --color-bg-primary: #1a1a2e;
+  --color-bg-secondary: #222240;
+  --color-bg-card: #252545;
 
   /* Text */
-  --color-text-primary: #1a1a1a;
-  --color-text-secondary: #6b7280;
-  --color-text-muted: #9ca3af;
+  --color-text-primary: #e8e8f0;
+  --color-text-secondary: #9898b0;
+  --color-text-muted: #686880;
 
   /* Status colors per spec */
   --color-status-healthy: #22c55e;
@@ -18,27 +18,10 @@
   --color-status-unhealthy: #ef4444;
 
   /* Borders */
-  --color-border-default: #e5e7eb;
-  --color-border-subtle: #f3f4f6;
-
-  /* Accent */
-  --color-accent: #6366f1;
-  --color-accent-hover: #4f46e5;
-}
-
-/* Dark mode overrides */
-.dark {
-  --color-bg-primary: #1a1a2e;
-  --color-bg-secondary: #222240;
-  --color-bg-card: #252545;
-
-  --color-text-primary: #e8e8f0;
-  --color-text-secondary: #9898b0;
-  --color-text-muted: #686880;
-
   --color-border-default: #353560;
   --color-border-subtle: #2a2a4a;
 
+  /* Accent */
   --color-accent: #818cf8;
   --color-accent-hover: #6366f1;
 }

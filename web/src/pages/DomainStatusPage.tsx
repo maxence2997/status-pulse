@@ -187,7 +187,7 @@ function DomainRow({ domain, expanded, onToggle, isLast, loggedIn, subscription,
         </div>
         <div className="flex items-center gap-3">
           {daysRemaining !== null && (
-            <span className={`text-sm font-medium ${daysRemaining <= 0 ? 'text-red-700' : daysRemaining <= 7 ? 'text-red-600' : daysRemaining <= 30 ? 'text-yellow-600' : 'text-green-600'}`}>
+            <span className={`text-sm font-medium ${daysRemaining <= 0 ? 'text-red-400' : daysRemaining <= 7 ? 'text-red-400' : daysRemaining <= 30 ? 'text-yellow-600' : 'text-green-600'}`}>
               {daysRemaining <= 0 ? `${Math.abs(daysRemaining)}d ago` : `${daysRemaining}d`}
             </span>
           )}
@@ -203,19 +203,19 @@ function DomainRow({ domain, expanded, onToggle, isLast, loggedIn, subscription,
           <div className="px-5 py-4 bg-bg-secondary/50 border-l-3 border-accent/40 shadow-inner">
             {/* Cert status alerts */}
             {check?.Status === 'error' && check.ErrorMsg && (
-              <div className="bg-red-50 dark:bg-red-950/50 border-l-4 border-red-500 rounded-r-lg px-4 py-3 mb-4">
+              <div className="bg-red-950/50 border-l-4 border-red-500 rounded-r-lg px-4 py-3 mb-4">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-base font-bold text-red-800 dark:text-red-300 tracking-wide">ERROR</span>
+                  <span className="text-base font-bold text-red-300 tracking-wide">ERROR</span>
                 </div>
-                <p className="text-sm text-red-900 dark:text-red-200">{check.ErrorMsg}</p>
+                <p className="text-sm text-red-200">{check.ErrorMsg}</p>
               </div>
             )}
             {check?.Status === 'expired' && (
-              <div className="bg-red-50 dark:bg-red-950/50 border-l-4 border-red-500 rounded-r-lg px-4 py-3 mb-4">
+              <div className="bg-red-950/50 border-l-4 border-red-500 rounded-r-lg px-4 py-3 mb-4">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-base font-bold text-red-800 dark:text-red-300 tracking-wide">EXPIRED</span>
+                  <span className="text-base font-bold text-red-300 tracking-wide">EXPIRED</span>
                 </div>
-                <p className="text-sm text-red-900 dark:text-red-200">
+                <p className="text-sm text-red-200">
                   Certificate expired {check.ExpiresAt ? `on ${formatDate(check.ExpiresAt)}` : ''}
                   {daysRemaining !== null && daysRemaining < 0 ? ` (${Math.abs(daysRemaining)} days ago)` : ''}.
                   Renew immediately to avoid service disruption.
@@ -223,11 +223,11 @@ function DomainRow({ domain, expanded, onToggle, isLast, loggedIn, subscription,
               </div>
             )}
             {check?.Status === 'critical' && (
-              <div className="bg-amber-50 dark:bg-amber-950/50 border-l-4 border-status-need-verify rounded-r-lg px-4 py-3 mb-4">
+              <div className="bg-amber-950/50 border-l-4 border-status-need-verify rounded-r-lg px-4 py-3 mb-4">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-base font-bold text-amber-800 dark:text-amber-300 tracking-wide">ATTENTION</span>
+                  <span className="text-base font-bold text-amber-300 tracking-wide">ATTENTION</span>
                 </div>
-                <p className="text-sm text-amber-900 dark:text-amber-200">
+                <p className="text-sm text-amber-200">
                   Certificate expires {check.ExpiresAt ? `on ${formatDate(check.ExpiresAt)}` : ''} — only {daysRemaining} days remaining. Plan renewal soon.
                 </p>
               </div>
@@ -243,11 +243,11 @@ function DomainRow({ domain, expanded, onToggle, isLast, loggedIn, subscription,
 
             {/* Live check error */}
             {detailError && (
-              <div className="bg-red-50 dark:bg-red-950/50 border-l-4 border-red-500 rounded-r-lg px-4 py-3 mb-4">
+              <div className="bg-red-950/50 border-l-4 border-red-500 rounded-r-lg px-4 py-3 mb-4">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-base font-bold text-red-800 dark:text-red-300 tracking-wide">CONNECTION FAILED</span>
+                  <span className="text-base font-bold text-red-300 tracking-wide">CONNECTION FAILED</span>
                 </div>
-                <p className="text-sm text-red-900 dark:text-red-200">{detailError}</p>
+                <p className="text-sm text-red-200">{detailError}</p>
               </div>
             )}
 
@@ -262,7 +262,7 @@ function DomainRow({ domain, expanded, onToggle, isLast, loggedIn, subscription,
                 </div>
 
                 {certDetail.chain_error && (
-                  <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 rounded px-3 py-2 mb-4">{certDetail.chain_error}</p>
+                  <p className="text-sm text-red-400 bg-red-950/50 rounded px-3 py-2 mb-4">{certDetail.chain_error}</p>
                 )}
 
                 {/* Certificate chain — compact */}
@@ -330,7 +330,7 @@ function SubscribeButton({ subscribed, onSubscribe, onUnsubscribe }: {
           animating ? 'scale-95' : ''
         } ${
           hovering
-            ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400'
+            ? 'border-red-700 bg-red-950/50 text-red-400'
             : 'border-accent/30 bg-accent/5 text-accent'
         }`}
       >
@@ -386,7 +386,7 @@ function CompactCertCard({ cert, index, total }: { cert: CertChainItem; index: n
           <span className="font-mono text-xs text-text-primary break-all">{cert.subject}</span>
         </div>
         {index === 0 && (
-          <span className={`text-[10px] font-medium whitespace-nowrap ml-2 ${isExpired ? 'text-red-600' : 'text-green-600'}`}>
+          <span className={`text-[10px] font-medium whitespace-nowrap ml-2 ${isExpired ? 'text-red-400' : 'text-green-600'}`}>
             {isExpired ? 'EXPIRED' : `${daysRemaining}d`}
           </span>
         )}
