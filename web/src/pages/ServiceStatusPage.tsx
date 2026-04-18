@@ -247,12 +247,7 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
 
             {/* Contradiction alert */}
             {latest?.NeedVerify && (
-              <div className="bg-amber-50 border-l-4 border-status-need-verify rounded-r-lg px-4 py-3 mb-4">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-base font-bold text-amber-800 tracking-wide">ATTENTION</span>
-                </div>
-                <p className="text-sm text-amber-900 leading-relaxed">{latest.NeedVerifyReason}</p>
-              </div>
+              <AttentionBanner reason={latest.NeedVerifyReason} />
             )}
 
             {/* Dependencies + API Metrics side by side */}
@@ -394,5 +389,41 @@ function SubscribeButton({ subscribed, onSubscribe, onUnsubscribe }: {
       </svg>
       Subscribe
     </button>
+  )
+}
+
+function AttentionBanner({ reason }: { reason: string }) {
+  // Parse: 'service reports "X", but reason1; reason2'
+  const butIndex = reason.indexOf(', but ')
+  let summary: string
+  let details: string[] = []
+
+  if (butIndex !== -1) {
+    summary = reason.slice(0, butIndex)
+    details = reason.slice(butIndex + 6).split(';').map((s) => s.trim()).filter(Boolean)
+  } else {
+    summary = reason
+  }
+
+  // Capitalize first letter.
+  summary = summary.charAt(0).toUpperCase() + summary.slice(1)
+
+  return (
+    <div className="bg-amber-50 border-l-4 border-status-need-verify rounded-r-lg px-4 py-3 mb-4">
+      <div className="flex items-center gap-2 mb-1.5">
+        <span className="text-base font-bold text-amber-800 tracking-wide">ATTENTION</span>
+      </div>
+      <p className="text-sm font-medium text-amber-900 mb-1">{summary}</p>
+      {details.length > 0 && (
+        <ul className="space-y-0.5 ml-1">
+          {details.map((d, i) => (
+            <li key={i} className="text-sm text-amber-800 flex items-start gap-2">
+              <span className="text-amber-400 mt-1.5 flex-shrink-0">&#9679;</span>
+              <span>{d.charAt(0).toUpperCase() + d.slice(1)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
