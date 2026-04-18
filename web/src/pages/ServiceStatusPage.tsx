@@ -57,7 +57,7 @@ export function ServiceStatusPage() {
             return {
               ...svc,
               checks: checks ?? [],
-              latestStatus: checks?.[0]?.EffectiveStatus,
+              latestStatus: detail.latest_health_check?.EffectiveStatus,
               latest: detail.latest_health_check,
             }
           } catch {
@@ -181,12 +181,11 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
     }
   }, [expanded, svc, subscription])
 
-  const latest = svc.latest ?? (svc.checks[0] || null)
+  const latest = svc.latest ?? svc.checks[svc.checks.length - 1] ?? null
+  const latestResponseTime = latest?.ResponseTimeMs
   const deepResponse = latest?.RawResponse
     ? (typeof latest.RawResponse === 'string' ? JSON.parse(latest.RawResponse) : latest.RawResponse)
     : null
-
-  const latestResponseTime = svc.checks[0]?.ResponseTimeMs
 
   return (
     <div className={!isLast && !expanded ? 'border-b border-border-subtle' : ''}>

@@ -26,6 +26,8 @@ interface ServiceDeepConfig {
     endpoints: { path: string; total: number; status_2xx: number; status_4xx: number; status_5xx: number }[]
   }
   needVerifyReason?: string
+  // Force the latest check to this status (for UI testing).
+  forceLatestStatus?: ServiceStatus
 }
 
 const serviceConfigs: Record<string, ServiceDeepConfig> = {
@@ -70,6 +72,7 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
       ],
     },
     needVerifyReason: 'service reports "healthy", but 5XX ratio 13% on POST /api/payments exceeds 10% threshold; dependency "stripe-api" is degraded',
+    forceLatestStatus: 'need_verify',
   },
   'svc-3': {
     version: '1.8.0',
@@ -109,7 +112,8 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
         { path: 'GET /api/v2/notifications/templates', total: 90, status_2xx: 90, status_4xx: 0, status_5xx: 0 },
       ],
     },
-    needVerifyReason: 'service reports "healthy", but 5XX ratio on POST /api/notifications/send marginal at boundary',
+    needVerifyReason: 'service reports "degraded", but dependency "rabbitmq" is unhealthy; 5XX ratio on POST /api/notifications/send marginal at boundary',
+    forceLatestStatus: 'need_verify',
   },
   'svc-5': {
     version: '2.0.5',
@@ -157,17 +161,19 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
   'svc-8': {
     version: '2.4.0',
     dependencies: [
-      { name: 'api-gateway', type: 'service', status: 'healthy' },
+      { name: 'api-gateway', type: 'service', status: 'unhealthy', message: 'connection timeout after 10s' },
     ],
     apiMetrics: {
       since: '',
       until: '',
       endpoints: [
-        { path: 'GET /api/admin/dashboard', total: 120, status_2xx: 120, status_4xx: 0, status_5xx: 0 },
-        { path: 'GET /api/admin/users', total: 85, status_2xx: 85, status_4xx: 0, status_5xx: 0 },
-        { path: 'POST /api/admin/config', total: 8, status_2xx: 8, status_4xx: 0, status_5xx: 0 },
+        { path: 'GET /api/admin/dashboard', total: 120, status_2xx: 40, status_4xx: 5, status_5xx: 75 },
+        { path: 'GET /api/admin/users', total: 85, status_2xx: 30, status_4xx: 0, status_5xx: 55 },
+        { path: 'POST /api/admin/config', total: 8, status_2xx: 2, status_4xx: 0, status_5xx: 6 },
       ],
     },
+    needVerifyReason: 'service reports "degraded", but dependency "api-gateway" is unhealthy: connection timeout after 10s; 5XX ratio 63% on GET /api/admin/dashboard exceeds 50% threshold',
+    forceLatestStatus: 'need_verify',
   },
   'svc-9': {
     version: '3.0.1',
@@ -198,8 +204,8 @@ const serviceConfigs: Record<string, ServiceDeepConfig> = {
 function generateChecks(serviceId: string, count: number, profile: ServiceStatus[], intervalMin: number): HealthCheck[] {
   const cfg = serviceConfigs[serviceId]
   return Array.from({ length: count }, (_, i) => {
-    const status = profile[Math.floor(Math.random() * profile.length)]
     const isLatest = i === count - 1
+    const status = (isLatest && cfg?.forceLatestStatus) ? cfg.forceLatestStatus : profile[Math.floor(Math.random() * profile.length)]
 
     // Clone dependencies and mutate for degraded/unhealthy states.
     const deps = cfg?.dependencies.map((d) => ({ ...d })) ?? []
