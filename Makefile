@@ -1,4 +1,4 @@
-.PHONY: dev dev-frontend dev-backend build clean seed token
+.PHONY: dev dev-fe dev-be build clean seed token
 
 # ──────────────────────────────────────────────
 # Development
@@ -7,10 +7,10 @@
 # Start both frontend and backend dev servers.
 # If one is already running, only starts the other.
 dev:
-	@$(MAKE) -j2 dev-backend dev-frontend
+	@$(MAKE) -j2 dev-be dev-fe
 
 # Vite dev server (port 5173, proxies /api to :8080)
-dev-frontend:
+dev-fe:
 	@if lsof -i :5173 -sTCP:LISTEN -t >/dev/null 2>&1; then \
 		echo "[frontend] already running on :5173"; \
 	else \
@@ -19,7 +19,7 @@ dev-frontend:
 	fi
 
 # Go backend (port 8080)
-dev-backend:
+dev-be:
 	@if lsof -i :8080 -sTCP:LISTEN -t >/dev/null 2>&1; then \
 		echo "[backend] already running on :8080"; \
 	else \
