@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -24,12 +25,7 @@ var ValidTransitions = map[IncidentStatus][]IncidentStatus{
 }
 
 func (s IncidentStatus) CanTransitionTo(target IncidentStatus) bool {
-	for _, allowed := range ValidTransitions[s] {
-		if allowed == target {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(ValidTransitions[s], target)
 }
 
 type Incident struct {

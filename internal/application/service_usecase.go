@@ -78,6 +78,7 @@ func (uc *ServiceUseCase) linkDomain(ctx context.Context, s *entity.Service, act
 		uc.logger.Info("auto-created domain monitoring",
 			zap.String("domain", s.Domain),
 			zap.String("triggered_by", s.Name),
+			zap.String("actor", actorEmail),
 		)
 		return nil
 	}
@@ -102,6 +103,7 @@ func (uc *ServiceUseCase) linkDomain(ctx context.Context, s *entity.Service, act
 		uc.logger.Info("appended notify emails to domain",
 			zap.String("domain", s.Domain),
 			zap.String("triggered_by", s.Name),
+			zap.String("actor", actorEmail),
 		)
 	}
 
