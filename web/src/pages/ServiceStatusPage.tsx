@@ -268,7 +268,7 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
                     )}
                   </span>
                   <div className="bg-bg-card rounded border border-border-subtle divide-y divide-border-subtle overflow-hidden">
-                    <div className="flex items-center justify-between text-[10px] text-text-muted px-3 py-1 bg-bg-secondary/40">
+                    <div className="flex items-center justify-between text-[10px] text-text-muted px-3 py-1">
                       <span>Endpoint</span>
                       <span className="flex items-center gap-3">
                         <span>2xx</span>
