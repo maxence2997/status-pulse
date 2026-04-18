@@ -29,8 +29,8 @@ export function HealthTimeline({ checks, showTimeLabels = false }: { checks: Hea
     return <span className="text-xs text-text-muted">No checks yet</span>
   }
 
-  // Display newest on the right — reverse to chronological order.
-  const ordered = [...checks].reverse()
+  // Sort chronologically: oldest on the left, newest on the right.
+  const ordered = [...checks].sort((a, b) => new Date(a.CheckedAt).getTime() - new Date(b.CheckedAt).getTime())
   const hovered = hoveredIdx !== null ? ordered[hoveredIdx] : null
   const oldest = ordered[0]
   const newest = ordered[ordered.length - 1]
