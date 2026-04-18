@@ -1,0 +1,11 @@
+statuspulse
+web/node_modules
+web/dist
+.git
+.idea
+.vscode
+.env
+.env.local
+cmd/seed
+cmd/gentoken
+*.md
