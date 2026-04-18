@@ -268,6 +268,15 @@ function ServiceRow({ svc, expanded, onToggle, isLast, loggedIn, subscription, o
                     )}
                   </span>
                   <div className="bg-bg-card rounded border border-border-subtle divide-y divide-border-subtle overflow-hidden">
+                    <div className="flex items-center justify-between text-[10px] text-text-muted px-3 py-1 bg-bg-secondary/40">
+                      <span>Endpoint</span>
+                      <span className="flex items-center gap-3">
+                        <span>2xx</span>
+                        <span>4xx*</span>
+                        <span>5xx</span>
+                        <span className="w-12 text-right">Rate</span>
+                      </span>
+                    </div>
                     {deepResponse.api_metrics.endpoints.map((ep: any) => {
                       const rate = ep.total > 0 ? (((ep.total - ep.status_5xx) / ep.total) * 100).toFixed(1) : '—'
                       return (
