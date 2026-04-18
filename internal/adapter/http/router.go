@@ -41,6 +41,7 @@ func NewRouter(deps RouterDeps) *http.ServeMux {
 	mux.HandleFunc("GET /api/domains", deps.DomainHandler.List)
 	mux.HandleFunc("GET /api/domains/{id}", deps.DomainHandler.GetByID)
 	mux.HandleFunc("GET /api/domains/{id}/cert-checks", deps.DomainHandler.GetCertChecks)
+	mux.HandleFunc("GET /api/domains/{id}/cert-detail", deps.DomainHandler.GetCertDetail)
 	mux.Handle("POST /api/domains", requireAuth(http.HandlerFunc(deps.DomainHandler.Create)))
 	mux.Handle("PUT /api/domains/{id}", requireAuth(http.HandlerFunc(deps.DomainHandler.Update)))
 	mux.Handle("DELETE /api/domains/{id}", requireAuth(http.HandlerFunc(deps.DomainHandler.Delete)))

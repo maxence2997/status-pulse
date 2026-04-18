@@ -99,7 +99,7 @@ func main() {
 	)
 
 	apiRouter := spahttp.NewRouter(spahttp.RouterDeps{
-		DomainHandler:       handler.NewDomainHandler(domainUC, logger),
+		DomainHandler:       handler.NewDomainHandler(domainUC, certChecker, logger),
 		ServiceHandler:      handler.NewServiceHandler(serviceUC, logger),
 		IncidentHandler:     handler.NewIncidentHandler(incidentUC, logger),
 		SubscriptionHandler: handler.NewSubscriptionHandler(subUC, logger),

@@ -9,15 +9,17 @@ import (
 	"github.com/maxence-charriere/status-pulse/internal/adapter/http/middleware"
 	"github.com/maxence-charriere/status-pulse/internal/application"
 	"github.com/maxence-charriere/status-pulse/internal/domain/entity"
+	"github.com/maxence-charriere/status-pulse/internal/domain/port"
 )
 
 type DomainHandler struct {
-	domainUC *application.DomainUseCase
-	logger   *zap.Logger
+	domainUC    *application.DomainUseCase
+	certChecker port.CertChecker
+	logger      *zap.Logger
 }
 
-func NewDomainHandler(domainUC *application.DomainUseCase, logger *zap.Logger) *DomainHandler {
-	return &DomainHandler{domainUC: domainUC, logger: logger}
+func NewDomainHandler(domainUC *application.DomainUseCase, certChecker port.CertChecker, logger *zap.Logger) *DomainHandler {
+	return &DomainHandler{domainUC: domainUC, certChecker: certChecker, logger: logger}
 }
 
 func (h *DomainHandler) List(w http.ResponseWriter, r *http.Request) {
@@ -145,4 +147,33 @@ func (h *DomainHandler) GetCertChecks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, checks)
+}
+
+// GetCertDetail performs a live TLS check and returns full certificate chain details.
+func (h *DomainHandler) GetCertDetail(w http.ResponseWriter, r *http.Request) {
+	id, err := parseUUID(r, "id")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid domain ID")
+		return
+	}
+
+	domain, err := h.domainUC.GetByID(r.Context(), id)
+	if err != nil {
+		h.logger.Error("get domain for cert detail", zap.Error(err))
+		writeError(w, http.StatusInternalServerError, "failed to get domain")
+		return
+	}
+	if domain == nil {
+		writeError(w, http.StatusNotFound, "domain not found")
+		return
+	}
+
+	detail, err := h.certChecker.CheckDetail(r.Context(), domain.Domain)
+	if err != nil {
+		h.logger.Error("cert detail check", zap.String("domain", domain.Domain), zap.Error(err))
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+
+	writeJSON(w, http.StatusOK, detail)
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { CertStatusBadge } from '../components/StatusBadge'
 import { Pagination } from '../components/Pagination'
@@ -53,7 +54,7 @@ export function DomainStatusPage() {
               : null
 
             return (
-              <div key={d.ID} className="px-4 py-3 flex items-center justify-between">
+              <Link key={d.ID} to={`/domains/${d.ID}`} className="px-4 py-3 flex items-center justify-between hover:bg-bg-secondary transition-colors block">
                 <div>
                   <span className="font-medium text-text-primary">{d.Domain}</span>
                   {check && (
@@ -72,7 +73,7 @@ export function DomainStatusPage() {
                   )}
                   {check && <CertStatusBadge status={check.Status} />}
                 </div>
-              </div>
+              </Link>
             )
           })}
         </div>
