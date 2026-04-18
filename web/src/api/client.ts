@@ -1,4 +1,7 @@
+import { mockApi } from '../mocks/api'
+
 const BASE = '/api'
+const USE_MOCK = import.meta.env.VITE_MOCK === 'true'
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
@@ -15,7 +18,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return res.json()
 }
 
-export const api = {
+const realApi = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, data: unknown) =>
     request<T>(path, { method: 'POST', body: JSON.stringify(data) }),
@@ -32,4 +35,10 @@ export const api = {
     }
     return res.json()
   },
+}
+
+export const api = USE_MOCK ? mockApi : realApi
+
+if (USE_MOCK) {
+  console.log('%c[StatusPulse] Mock mode enabled', 'color: #eab308; font-weight: bold')
 }

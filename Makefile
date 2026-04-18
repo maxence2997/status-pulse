@@ -1,4 +1,4 @@
-.PHONY: dev dev-fe dev-be build clean seed token
+.PHONY: dev dev-fe dev-be dev-mock build clean seed token
 
 # ──────────────────────────────────────────────
 # Development
@@ -28,6 +28,11 @@ dev-be:
 		JWT_SECRET=dev-secret \
 		go run ./cmd/statuspulse; \
 	fi
+
+# Frontend only with mock data (no backend needed)
+dev-mock:
+	@echo "[mock] starting frontend with mock data on :5173..."
+	cd web && VITE_MOCK=true npm run dev
 
 # ──────────────────────────────────────────────
 # Build

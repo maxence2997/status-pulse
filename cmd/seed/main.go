@@ -13,31 +13,6 @@ import (
 	"github.com/maxence2997/status-pulse/internal/infrastructure/postgres"
 )
 
-type seedService struct {
-	Name     string
-	Category string
-	Domain   string
-	Interval int
-	Emails   []string
-}
-
-var seedServices = []seedService{
-	{"Order Service", "backend", "order.example.com", 5, []string{"team@example.com"}},
-	{"Payment Service", "backend", "payment.example.com", 3, []string{"payment@example.com"}},
-	{"User Service", "backend", "user.example.com", 5, []string{"team@example.com"}},
-	{"Notification Service", "backend", "notify.example.com", 10, []string{"team@example.com"}},
-	{"Web App", "frontend", "app.example.com", 5, []string{"frontend@example.com"}},
-	{"Admin Dashboard", "frontend", "admin.example.com", 10, []string{"admin@example.com"}},
-}
-
-var extraDomains = []struct {
-	Domain string
-	Emails []string
-}{
-	{"api.example.com", []string{"ops@example.com"}},
-	{"cdn.example.com", []string{"ops@example.com"}},
-}
-
 func main() {
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
@@ -59,170 +34,190 @@ func main() {
 	incidentRepo := postgres.NewIncidentRepository(pool)
 	updateRepo := postgres.NewIncidentUpdateRepository(pool)
 
-	// ── 1. Create services (skip if exists) ──
+	// ── 1. Services ──
 	fmt.Println("=== Creating services ===")
-	var createdServices []entity.Service
-	for _, s := range seedServices {
-		existing, _ := serviceRepo.ListAll(ctx)
+	created := make([]entity.Service, len(Services))
+	for idx, fix := range Services {
+		all, _ := serviceRepo.ListAll(ctx)
 		found := false
-		for _, e := range existing {
-			if e.Name == s.Name {
+		for _, e := range all {
+			if e.Name == fix.Name {
 				found = true
-				createdServices = append(createdServices, e)
-				fmt.Printf("  [skip] %s already exists\n", s.Name)
+				created[idx] = e
 				break
 			}
 		}
 		if found {
+			fmt.Printf("  [skip] %s\n", fix.Name)
 			continue
 		}
 
 		svc := &entity.Service{
-			Name:                s.Name,
-			Category:            s.Category,
-			Domain:              s.Domain,
-			PollIntervalMinutes: s.Interval,
-			NotifyEmails:        s.Emails,
+			Name: fix.Name, Category: fix.Category, Domain: fix.Domain,
+			PollIntervalMinutes: fix.Interval, NotifyEmails: fix.Emails,
 		}
 		if err := serviceRepo.Create(ctx, svc); err != nil {
-			fmt.Fprintf(os.Stderr, "  [error] %s: %v\n", s.Name, err)
+			fmt.Fprintf(os.Stderr, "  [error] %s: %v\n", fix.Name, err)
 			continue
 		}
-		createdServices = append(createdServices, *svc)
-		fmt.Printf("  [created] %s\n", s.Name)
+		created[idx] = *svc
+		fmt.Printf("  [created] %s\n", fix.Name)
 
 		// Auto-create domain.
-		d, _ := domainRepo.GetByDomain(ctx, s.Domain)
-		if d == nil {
-			domainRepo.Create(ctx, &entity.Domain{
-				Domain:       s.Domain,
-				NotifyEmails: s.Emails,
-			})
+		if d, _ := domainRepo.GetByDomain(ctx, fix.Domain); d == nil {
+			domainRepo.Create(ctx, &entity.Domain{Domain: fix.Domain, NotifyEmails: fix.Emails})
 		}
 	}
 
-	// ── 2. Create extra domains ──
+	// ── 2. Extra domains ──
 	fmt.Println("\n=== Creating extra domains ===")
-	for _, ed := range extraDomains {
-		d, _ := domainRepo.GetByDomain(ctx, ed.Domain)
-		if d != nil {
-			fmt.Printf("  [skip] %s already exists\n", ed.Domain)
+	for _, fix := range ExtraDomains {
+		if d, _ := domainRepo.GetByDomain(ctx, fix.Domain); d != nil {
+			fmt.Printf("  [skip] %s\n", fix.Domain)
 			continue
 		}
-		domainRepo.Create(ctx, &entity.Domain{
-			Domain:       ed.Domain,
-			NotifyEmails: ed.Emails,
-		})
-		fmt.Printf("  [created] %s\n", ed.Domain)
+		domainRepo.Create(ctx, &entity.Domain{Domain: fix.Domain, NotifyEmails: fix.Emails})
+		fmt.Printf("  [created] %s\n", fix.Domain)
 	}
 
-	// ── 3. Seed health checks (90 per service) ──
+	// ── 3. Health checks ──
 	fmt.Println("\n=== Seeding health checks ===")
-	statuses := []entity.ServiceStatus{
-		entity.StatusHealthy, entity.StatusHealthy, entity.StatusHealthy,
-		entity.StatusHealthy, entity.StatusHealthy, entity.StatusHealthy,
-		entity.StatusHealthy, entity.StatusHealthy,
-		entity.StatusDegraded, entity.StatusNeedVerify,
-	}
-
-	for _, svc := range createdServices {
-		// Check if already seeded.
+	for idx, svc := range created {
+		if svc.ID == uuid.Nil {
+			continue
+		}
 		existing, _ := hcRepo.ListRecentByServiceID(ctx, svc.ID, 1)
 		if len(existing) > 0 {
-			fmt.Printf("  [skip] %s already has health checks\n", svc.Name)
+			fmt.Printf("  [skip] %s\n", svc.Name)
 			continue
 		}
 
-		for i := 0; i < 90; i++ {
-			status := statuses[rand.Intn(len(statuses))]
+		fix := Services[idx]
+		profile := fix.HealthProfile
+		if profile == nil {
+			profile = DefaultHealthProfile
+		}
+
+		for i := 0; i < HealthChecksPerService; i++ {
+			status := profile[rand.Intn(len(profile))]
 			needVerify := status == entity.StatusNeedVerify
 			reason := ""
 			if needVerify {
 				reason = "5XX ratio 12% on POST /api/orders exceeds 10% threshold"
 			}
 
-			deepResp := entity.DeepHealthResponse{
-				Service: svc.Name,
-				Version: "1.0.0",
-				Status:  string(status),
-				Dependencies: []entity.DependencyStatus{
-					{Name: "postgresql", Type: "database", Status: "healthy"},
-					{Name: "redis", Type: "cache", Status: "healthy"},
-				},
+			deps := fix.Dependencies
+			if deps == nil {
+				deps = []entity.DependencyStatus{{Name: "postgresql", Type: "database", Status: "healthy"}}
 			}
-			if status == entity.StatusDegraded {
-				deepResp.Dependencies[1].Status = "degraded"
-				deepResp.Dependencies[1].Message = "high latency"
+			// Clone deps so we can mutate for degraded scenarios.
+			depsClone := make([]entity.DependencyStatus, len(deps))
+			copy(depsClone, deps)
+			if status == entity.StatusDegraded && len(depsClone) > 0 {
+				last := &depsClone[len(depsClone)-1]
+				last.Status = "degraded"
+				if last.Message == "" {
+					last.Message = "high latency"
+				}
+			}
+
+			deepResp := entity.DeepHealthResponse{
+				Service:      svc.Name,
+				Version:      "1.0.0",
+				Status:       string(status),
+				Dependencies: depsClone,
+				APIMetrics:   fix.APIMetrics,
 			}
 			raw, _ := json.Marshal(deepResp)
 
+			basicStatus := 200
+			if status == entity.StatusUnhealthy {
+				basicStatus = 503
+			}
+
 			hcRepo.Create(ctx, &entity.HealthCheck{
 				ServiceID:        svc.ID,
-				BasicStatus:      200,
+				BasicStatus:      basicStatus,
 				DeepStatus:       string(status),
 				ReportedStatus:   string(status),
 				EffectiveStatus:  status,
 				NeedVerify:       needVerify,
 				NeedVerifyReason: reason,
 				RawResponse:      raw,
-				CheckedAt:        time.Now().Add(-time.Duration(90-i) * time.Duration(svc.PollIntervalMinutes) * time.Minute),
+				CheckedAt:        time.Now().Add(-time.Duration(HealthChecksPerService-i) * time.Duration(svc.PollIntervalMinutes) * time.Minute),
 			})
 		}
-		fmt.Printf("  [seeded] %s — 90 health checks\n", svc.Name)
+		fmt.Printf("  [seeded] %s — %d checks\n", svc.Name, HealthChecksPerService)
 	}
 
-	// ── 4. Seed cert checks ──
+	// ── 4. Cert checks ──
 	fmt.Println("\n=== Seeding cert checks ===")
 	domains, _, _ := domainRepo.List(ctx, 1000, 0)
 	for _, d := range domains {
-		existing, _ := certRepo.GetLatestByDomainID(ctx, d.ID)
-		if existing != nil {
-			fmt.Printf("  [skip] %s already has cert check\n", d.Domain)
+		if existing, _ := certRepo.GetLatestByDomainID(ctx, d.ID); existing != nil {
+			fmt.Printf("  [skip] %s\n", d.Domain)
 			continue
 		}
 
-		expiryDays := []int{90, 45, 20, 10, 5}
-		days := expiryDays[rand.Intn(len(expiryDays))]
+		days := pickCertDays(d.Domain)
 		expiresAt := time.Now().Add(time.Duration(days) * 24 * time.Hour)
 		status := entity.CertStatusNormal
 		if days <= 30 {
 			status = entity.CertStatusExpiringSoon
 		}
+		if days <= 0 {
+			status = entity.CertStatusExpired
+		}
 
 		certRepo.Create(ctx, &entity.DomainCertCheck{
-			DomainID:  d.ID,
-			ExpiresAt: &expiresAt,
-			Status:    status,
+			DomainID: d.ID, ExpiresAt: &expiresAt, Status: status,
 		})
-		fmt.Printf("  [seeded] %s — expires in %d days (%s)\n", d.Domain, days, status)
+		fmt.Printf("  [seeded] %s — %dd (%s)\n", d.Domain, days, status)
 	}
 
-	// ── 5. Seed incident ──
-	fmt.Println("\n=== Seeding incident ===")
-	if len(createdServices) >= 2 {
-		activeIncidents, _ := incidentRepo.ListActive(ctx)
-		if len(activeIncidents) > 0 {
-			fmt.Println("  [skip] active incident already exists")
-		} else {
+	// ── 5. Incidents ──
+	fmt.Println("\n=== Seeding incidents ===")
+	activeIncidents, _ := incidentRepo.ListActive(ctx)
+	if len(activeIncidents) > 0 {
+		fmt.Println("  [skip] active incidents already exist")
+	} else {
+		for _, fix := range Incidents {
+			var svcIDs []uuid.UUID
+			for _, idx := range fix.ServiceIndices {
+				if idx >= 0 && idx < len(created) && created[idx].ID != uuid.Nil {
+					svcIDs = append(svcIDs, created[idx].ID)
+				}
+			}
 			incident := &entity.Incident{
-				Title:       "Elevated 5XX errors on Payment Service",
-				Description: "Payment service returning intermittent 503 errors since 14:30 UTC",
-				CreatedBy:   "admin@example.com",
-				ServiceIDs:  []uuid.UUID{createdServices[1].ID},
+				Title: fix.Title, Description: fix.Description,
+				CreatedBy: fix.CreatedBy, ServiceIDs: svcIDs,
 			}
 			if err := incidentRepo.Create(ctx, incident); err != nil {
-				fmt.Fprintf(os.Stderr, "  [error] incident: %v\n", err)
-			} else {
-				updateRepo.Create(ctx, &entity.IncidentUpdate{
-					IncidentID: incident.ID,
-					Status:     entity.IncidentIdentified,
-					Message:    "Root cause identified: downstream payment gateway timeout",
-					CreatedBy:  "admin@example.com",
-				})
-				fmt.Printf("  [seeded] %s\n", incident.Title)
+				fmt.Fprintf(os.Stderr, "  [error] %s: %v\n", fix.Title, err)
+				continue
 			}
+			for _, u := range fix.Updates {
+				updateRepo.Create(ctx, &entity.IncidentUpdate{
+					IncidentID: incident.ID, Status: u.Status,
+					Message: u.Message, CreatedBy: u.CreatedBy,
+				})
+				// Also update incident status.
+				incident.Status = u.Status
+				incidentRepo.Update(ctx, incident)
+			}
+			fmt.Printf("  [seeded] %s (%s)\n", fix.Title, incident.Status)
 		}
 	}
 
 	fmt.Println("\nSeed complete!")
+}
+
+func pickCertDays(domain string) int {
+	// Check if there's a specific fixture for this domain.
+	for _, fix := range ExtraDomains {
+		if fix.Domain == domain && fix.CertExpiryDays > 0 {
+			return fix.CertExpiryDays
+		}
+	}
+	return DefaultCertExpiryDays[rand.Intn(len(DefaultCertExpiryDays))]
 }
