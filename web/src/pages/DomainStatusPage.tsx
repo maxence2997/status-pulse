@@ -5,6 +5,11 @@ import { Pagination } from '../components/Pagination'
 import type { Domain, DomainCertCheck, PaginatedResponse } from '../types'
 import type { CertDetail, CertChainItem } from '../types/cert'
 
+function formatDate(iso: string): string {
+  const d = new Date(iso)
+  return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`
+}
+
 interface DomainWithCert extends Domain {
   latestCheck?: DomainCertCheck
 }
@@ -131,8 +136,8 @@ function DomainRow({ domain, expanded, onToggle, isLast }: {
             <span className="text-sm text-text-muted">
               {check.ExpiresAt
                 ? daysRemaining !== null && daysRemaining < 0
-                  ? `Expired ${new Date(check.ExpiresAt).toLocaleDateString()}`
-                  : `Expires ${new Date(check.ExpiresAt).toLocaleDateString()}`
+                  ? `Expired ${formatDate(check.ExpiresAt)}`
+                  : `Expires ${formatDate(check.ExpiresAt)}`
                 : check.ErrorMsg || 'Unknown'}
             </span>
           )}
@@ -173,7 +178,7 @@ function DomainRow({ domain, expanded, onToggle, isLast }: {
               <>
                 {/* Connection info */}
                 <div className="grid grid-cols-6 gap-3 text-sm mb-4">
-                  <InfoCell label="Expires" value={certDetail.chain[0] ? new Date(certDetail.chain[0].not_after).toLocaleDateString() : '—'} />
+                  <InfoCell label="Expires" value={certDetail.chain[0] ? formatDate(certDetail.chain[0].not_after) : '—'} />
                   <InfoCell label="IP" value={certDetail.ip} mono />
                   <InfoCell label="Protocol" value={certDetail.protocol} mono />
                   <InfoCell label="Cipher" value={certDetail.cipher_suite} mono className="col-span-2" />
@@ -236,7 +241,7 @@ function CompactCertCard({ cert, index, total }: { cert: CertChainItem; index: n
       <div className="flex items-center gap-4 text-[11px] text-text-muted">
         <span>{cert.signature_algorithm}</span>
         <span>{cert.public_key_algorithm} {cert.public_key_bits}b</span>
-        <span>Valid: {new Date(cert.not_before).toLocaleDateString()} — {new Date(cert.not_after).toLocaleDateString()}</span>
+        <span>Valid: {formatDate(cert.not_before)} — {formatDate(cert.not_after)}</span>
         {cert.dns_names && cert.dns_names.length > 0 && (
           <span className="font-mono">{cert.dns_names.join(', ')}</span>
         )}
