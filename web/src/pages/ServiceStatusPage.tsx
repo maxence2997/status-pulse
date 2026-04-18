@@ -393,11 +393,11 @@ function AttentionBanner({ reason }: { reason: string }) {
   summary = summary.charAt(0).toUpperCase() + summary.slice(1)
 
   return (
-    <div className="bg-amber-100 dark:bg-amber-950/50 border-l-4 border-amber-400 dark:border-status-need-verify rounded-r-lg px-4 py-3 mb-4">
+    <div className="bg-white dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 border-l-4 border-l-status-need-verify rounded-r-lg px-4 py-3 mb-4 shadow-sm">
       <div className="flex items-center gap-2 mb-1.5">
-        <span className="text-base font-bold text-amber-900 dark:text-amber-300 tracking-wide">ATTENTION</span>
+        <span className="text-base font-bold text-amber-800 dark:text-amber-300 tracking-wide">ATTENTION</span>
       </div>
-      <p className="text-sm font-medium text-amber-800 dark:text-amber-200 mb-1">{summary}</p>
+      <p className="text-sm font-medium text-amber-900 dark:text-amber-200 mb-1">{summary}</p>
       {details.length > 0 && (
         <ul className="space-y-0.5 ml-1">
           {details.map((d, i) => (
