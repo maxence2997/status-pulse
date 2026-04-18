@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/maxence-charriere/status-pulse/internal/domain/entity"
+	"github.com/maxence2997/status-pulse/internal/domain/entity"
 )
 
 func TestChecker_Check_BothStagesSuccess(t *testing.T) {

@@ -14,19 +14,19 @@ import (
 	"go.uber.org/zap"
 	"golang.org/x/sync/errgroup"
 
-	statuspulse "github.com/maxence-charriere/status-pulse"
-	"github.com/maxence-charriere/status-pulse/internal/application"
+	statuspulse "github.com/maxence2997/status-pulse"
+	"github.com/maxence2997/status-pulse/internal/application"
 
-	spahttp "github.com/maxence-charriere/status-pulse/internal/adapter/http"
-	"github.com/maxence-charriere/status-pulse/internal/adapter/http/handler"
-	"github.com/maxence-charriere/status-pulse/internal/adapter/http/middleware"
+	spahttp "github.com/maxence2997/status-pulse/internal/adapter/http"
+	"github.com/maxence2997/status-pulse/internal/adapter/http/handler"
+	"github.com/maxence2997/status-pulse/internal/adapter/http/middleware"
 
-	"github.com/maxence-charriere/status-pulse/internal/infrastructure/config"
-	"github.com/maxence-charriere/status-pulse/internal/infrastructure/healthcheck"
-	"github.com/maxence-charriere/status-pulse/internal/infrastructure/notification"
-	"github.com/maxence-charriere/status-pulse/internal/infrastructure/postgres"
-	tlscheck "github.com/maxence-charriere/status-pulse/internal/infrastructure/tls"
-	"github.com/maxence-charriere/status-pulse/internal/infrastructure/worker"
+	"github.com/maxence2997/status-pulse/internal/infrastructure/config"
+	"github.com/maxence2997/status-pulse/internal/infrastructure/healthcheck"
+	"github.com/maxence2997/status-pulse/internal/infrastructure/notification"
+	"github.com/maxence2997/status-pulse/internal/infrastructure/postgres"
+	tlscheck "github.com/maxence2997/status-pulse/internal/infrastructure/tls"
+	"github.com/maxence2997/status-pulse/internal/infrastructure/worker"
 )
 
 func main() {

@@ -8,8 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/maxence-charriere/status-pulse/internal/adapter/http/middleware"
-	"github.com/maxence-charriere/status-pulse/internal/application"
+	"github.com/maxence2997/status-pulse/internal/adapter/http/middleware"
+	"github.com/maxence2997/status-pulse/internal/application"
 )
 
 type ImportHandler struct {

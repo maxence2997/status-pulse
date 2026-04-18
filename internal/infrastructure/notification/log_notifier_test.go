@@ -7,7 +7,7 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest"
 
-	"github.com/maxence-charriere/status-pulse/internal/domain/port"
+	"github.com/maxence2997/status-pulse/internal/domain/port"
 )
 
 func TestLogNotifier_Send(t *testing.T) {

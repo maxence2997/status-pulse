@@ -10,7 +10,7 @@ import (
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 
-	"github.com/maxence-charriere/status-pulse/internal/adapter/http/middleware"
+	"github.com/maxence2997/status-pulse/internal/adapter/http/middleware"
 )
 
 type AuthHandler struct {

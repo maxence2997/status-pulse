@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/maxence-charriere/status-pulse/internal/domain/entity"
-	"github.com/maxence-charriere/status-pulse/internal/domain/port"
+	"github.com/maxence2997/status-pulse/internal/domain/entity"
+	"github.com/maxence2997/status-pulse/internal/domain/port"
 )
 
 const defaultTimeout = 10 * time.Second

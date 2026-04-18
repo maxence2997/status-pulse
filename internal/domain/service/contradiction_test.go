@@ -3,7 +3,7 @@ package service
 import (
 	"testing"
 
-	"github.com/maxence-charriere/status-pulse/internal/domain/entity"
+	"github.com/maxence2997/status-pulse/internal/domain/entity"
 )
 
 func TestDetectContradiction(t *testing.T) {

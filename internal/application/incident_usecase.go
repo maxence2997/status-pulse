@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 
-	"github.com/maxence-charriere/status-pulse/internal/domain/entity"
-	"github.com/maxence-charriere/status-pulse/internal/domain/port"
+	"github.com/maxence2997/status-pulse/internal/domain/entity"
+	"github.com/maxence2997/status-pulse/internal/domain/port"
 )
 
 type IncidentUseCase struct {

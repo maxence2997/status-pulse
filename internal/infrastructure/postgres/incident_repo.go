@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/maxence-charriere/status-pulse/internal/domain/entity"
+	"github.com/maxence2997/status-pulse/internal/domain/entity"
 )
 
 type IncidentRepository struct {

@@ -1,4 +1,4 @@
-module github.com/maxence-charriere/status-pulse
+module github.com/maxence2997/status-pulse
 
 go 1.26.1
 

@@ -3,7 +3,7 @@ package port
 import (
 	"context"
 
-	"github.com/maxence-charriere/status-pulse/internal/domain/entity"
+	"github.com/maxence2997/status-pulse/internal/domain/entity"
 )
 
 // HealthCheckResult holds the result of a two-stage health check.

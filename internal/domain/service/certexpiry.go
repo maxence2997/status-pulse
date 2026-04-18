@@ -3,7 +3,7 @@ package service
 import (
 	"time"
 
-	"github.com/maxence-charriere/status-pulse/internal/domain/entity"
+	"github.com/maxence2997/status-pulse/internal/domain/entity"
 )
 
 // ReminderThresholds defines the fixed days-before-expiry at which

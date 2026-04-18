@@ -7,9 +7,9 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 
-	"github.com/maxence-charriere/status-pulse/internal/adapter/http/middleware"
-	"github.com/maxence-charriere/status-pulse/internal/application"
-	"github.com/maxence-charriere/status-pulse/internal/domain/entity"
+	"github.com/maxence2997/status-pulse/internal/adapter/http/middleware"
+	"github.com/maxence2997/status-pulse/internal/application"
+	"github.com/maxence2997/status-pulse/internal/domain/entity"
 )
 
 type ServiceHandler struct {

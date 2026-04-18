@@ -5,7 +5,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/maxence-charriere/status-pulse/internal/domain/port"
+	"github.com/maxence2997/status-pulse/internal/domain/port"
 )
 
 // LogNotifier implements port.Notifier by logging notifications instead of

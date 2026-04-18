@@ -5,8 +5,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/maxence-charriere/status-pulse/internal/adapter/http/handler"
-	"github.com/maxence-charriere/status-pulse/internal/adapter/http/middleware"
+	"github.com/maxence2997/status-pulse/internal/adapter/http/handler"
+	"github.com/maxence2997/status-pulse/internal/adapter/http/middleware"
 )
 
 // RouterDeps holds all handler dependencies for route registration.

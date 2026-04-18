@@ -7,8 +7,8 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/maxence-charriere/status-pulse/internal/domain/entity"
-	"github.com/maxence-charriere/status-pulse/internal/infrastructure/postgres"
+	"github.com/maxence2997/status-pulse/internal/domain/entity"
+	"github.com/maxence2997/status-pulse/internal/infrastructure/postgres"
 )
 
 const defaultTestDBURL = "postgres://statuspulse:statuspulse@localhost:5432/statuspulse?sslmode=disable"
