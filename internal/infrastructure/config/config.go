@@ -9,6 +9,7 @@ import (
 
 type Config struct {
 	Port              string
+	BaseURL           string // e.g. https://status.example.com — used for OAuth redirect
 	DatabaseURL       string
 	GoogleClientID    string
 	GoogleClientSecret string
@@ -21,6 +22,7 @@ type Config struct {
 func Load() (*Config, error) {
 	cfg := &Config{
 		Port:              getEnvDefault("PORT", "8080"),
+		BaseURL:           os.Getenv("BASE_URL"),
 		DatabaseURL:       os.Getenv("DATABASE_URL"),
 		GoogleClientID:    os.Getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),

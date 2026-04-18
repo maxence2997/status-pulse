@@ -113,7 +113,11 @@ func main() {
 		return ok
 	}
 
-	redirectURL := fmt.Sprintf("http://localhost:%s/api/auth/google/callback", cfg.Port)
+	baseURL := cfg.BaseURL
+	if baseURL == "" {
+		baseURL = fmt.Sprintf("http://localhost:%s", cfg.Port)
+	}
+	redirectURL := baseURL + "/api/auth/google/callback"
 	authHandler := handler.NewAuthHandler(
 		cfg.GoogleClientID, cfg.GoogleClientSecret, redirectURL,
 		cfg.JWTSecret, cfg.AdminEmails, cfg.AllowedEmails, isAdmin, logger,
