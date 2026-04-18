@@ -173,8 +173,8 @@ function DomainRow({ domain, expanded, onToggle, isLast }: {
               <>
                 {/* Connection info */}
                 <div className="grid grid-cols-6 gap-3 text-sm mb-4">
+                  <InfoCell label="Expires" value={certDetail.chain[0] ? new Date(certDetail.chain[0].not_after).toLocaleDateString() : '—'} />
                   <InfoCell label="IP" value={certDetail.ip} mono />
-                  <InfoCell label="Port" value={certDetail.port} />
                   <InfoCell label="Protocol" value={certDetail.protocol} mono />
                   <InfoCell label="Cipher" value={certDetail.cipher_suite} mono className="col-span-2" />
                   <InfoCell label="Chain" value={certDetail.chain_valid ? 'Valid' : 'Invalid'} />
