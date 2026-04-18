@@ -222,6 +222,7 @@ function generateChecks(serviceId: string, count: number, profile: ServiceStatus
       EffectiveStatus: status,
       NeedVerify: status === 'need_verify',
       NeedVerifyReason: status === 'need_verify' ? (cfg?.needVerifyReason ?? '5XX ratio exceeds threshold') : '',
+      ResponseTimeMs: status === 'unhealthy' ? 0 : Math.floor(50 + Math.random() * 350 + (status === 'degraded' ? 800 : 0)),
       RawResponse: {
         service: serviceId,
         version: cfg?.version ?? '1.0.0',

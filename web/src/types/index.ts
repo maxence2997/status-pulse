@@ -37,6 +37,7 @@ export interface HealthCheck {
   EffectiveStatus: ServiceStatus
   NeedVerify: boolean
   NeedVerifyReason: string
+  ResponseTimeMs: number
   RawResponse: any
   CheckedAt: string
 }
