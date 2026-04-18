@@ -16,8 +16,7 @@ COPY --from=frontend /app/web/dist ./web/dist
 RUN CGO_ENABLED=0 go build -o /statuspulse ./cmd/statuspulse
 
 # ── Stage 3: Runtime ──
-FROM alpine:3.21
-RUN apk add --no-cache ca-certificates tzdata
+FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=backend /statuspulse /statuspulse
 EXPOSE 8080
 ENTRYPOINT ["/statuspulse"]
