@@ -246,7 +246,7 @@ function ServiceRow({ svc, expanded, onToggle, isLast }: {
                     </thead>
                     <tbody>
                       {deepResponse.api_metrics.endpoints.map((ep: any) => {
-                        const rate = ep.total > 0 ? ((ep.status_2xx / ep.total) * 100).toFixed(1) : '—'
+                        const rate = ep.total > 0 ? (((ep.total - ep.status_5xx) / ep.total) * 100).toFixed(1) : '—'
                         return (
                           <tr key={ep.path} className="border-t border-border-subtle">
                             <td className="py-1 font-mono">{ep.path}</td>

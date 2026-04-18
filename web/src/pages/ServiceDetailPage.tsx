@@ -109,7 +109,7 @@ export function ServiceDetailPage() {
             </thead>
             <tbody>
               {deepResponse.api_metrics.endpoints.map((ep: any) => {
-                const successRate = ep.total > 0 ? ((ep.status_2xx / ep.total) * 100).toFixed(1) : '—'
+                const successRate = ep.total > 0 ? (((ep.total - ep.status_5xx) / ep.total) * 100).toFixed(1) : '—'
                 return (
                   <tr key={ep.path} className="border-b border-border-subtle">
                     <td className="py-2 font-mono text-xs">{ep.path}</td>
