@@ -15,9 +15,195 @@ const id = () => `mock-${++idCounter}-${Math.random().toString(36).slice(2, 8)}`
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString()
 const future = (days: number) => new Date(Date.now() + days * 86400000).toISOString()
 
+// ─── Per-service deep health response configs ────────────────────────────────
+
+interface ServiceDeepConfig {
+  version: string
+  dependencies: { name: string; type: string; status: string; message?: string }[]
+  apiMetrics?: {
+    period: string
+    endpoints: { path: string; total: number; status_2xx: number; status_4xx: number; status_5xx: number }[]
+  }
+  needVerifyReason?: string
+}
+
+const serviceConfigs: Record<string, ServiceDeepConfig> = {
+  'svc-1': {
+    version: '2.14.0',
+    dependencies: [
+      { name: 'postgresql', type: 'database', status: 'healthy' },
+      { name: 'redis', type: 'cache', status: 'healthy' },
+      { name: 'payment-service', type: 'service', status: 'healthy' },
+      { name: 'inventory-service', type: 'service', status: 'healthy' },
+    ],
+    apiMetrics: {
+      period: '5m',
+      endpoints: [
+        { path: 'POST /api/orders', total: 1200, status_2xx: 1150, status_4xx: 40, status_5xx: 10 },
+        { path: 'GET /api/orders/:id', total: 3400, status_2xx: 3380, status_4xx: 20, status_5xx: 0 },
+        { path: 'PUT /api/orders/:id/status', total: 890, status_2xx: 885, status_4xx: 3, status_5xx: 2 },
+        { path: 'GET /api/orders', total: 2100, status_2xx: 2095, status_4xx: 5, status_5xx: 0 },
+        { path: 'DELETE /api/orders/:id', total: 45, status_2xx: 44, status_4xx: 1, status_5xx: 0 },
+      ],
+    },
+    needVerifyReason: '5XX ratio 12% on POST /api/orders exceeds 10% threshold',
+  },
+  'svc-2': {
+    version: '3.2.1',
+    dependencies: [
+      { name: 'postgresql', type: 'database', status: 'healthy' },
+      { name: 'stripe-api', type: 'service', status: 'degraded', message: 'elevated latency p99=2.3s' },
+      { name: 'redis', type: 'cache', status: 'healthy' },
+    ],
+    apiMetrics: {
+      period: '5m',
+      endpoints: [
+        { path: 'POST /api/payments', total: 800, status_2xx: 680, status_4xx: 20, status_5xx: 100 },
+        { path: 'POST /api/payments/:id/refund', total: 150, status_2xx: 145, status_4xx: 3, status_5xx: 2 },
+        { path: 'GET /api/payments/:id', total: 2200, status_2xx: 2190, status_4xx: 10, status_5xx: 0 },
+        { path: 'GET /api/payments/:id/receipt', total: 430, status_2xx: 428, status_4xx: 2, status_5xx: 0 },
+        { path: 'POST /api/v2/checkout', total: 560, status_2xx: 480, status_4xx: 15, status_5xx: 65 },
+        { path: 'GET /api/v2/payment-methods', total: 1100, status_2xx: 1098, status_4xx: 2, status_5xx: 0 },
+      ],
+    },
+    needVerifyReason: '5XX ratio 13% on POST /api/payments exceeds 10% threshold; dependency "stripe-api" is degraded',
+  },
+  'svc-3': {
+    version: '1.8.0',
+    dependencies: [
+      { name: 'postgresql', type: 'database', status: 'healthy' },
+      { name: 'redis', type: 'cache', status: 'healthy' },
+      { name: 'auth0', type: 'service', status: 'healthy' },
+    ],
+    apiMetrics: {
+      period: '5m',
+      endpoints: [
+        { path: 'POST /api/users', total: 320, status_2xx: 310, status_4xx: 10, status_5xx: 0 },
+        { path: 'GET /api/users/:id', total: 8900, status_2xx: 8895, status_4xx: 5, status_5xx: 0 },
+        { path: 'PUT /api/users/:id', total: 450, status_2xx: 448, status_4xx: 2, status_5xx: 0 },
+        { path: 'GET /api/users/:id/preferences', total: 2100, status_2xx: 2100, status_4xx: 0, status_5xx: 0 },
+        { path: 'POST /api/users/:id/avatar', total: 85, status_2xx: 83, status_4xx: 2, status_5xx: 0 },
+        { path: 'GET /api/v2/users/search', total: 670, status_2xx: 668, status_4xx: 2, status_5xx: 0 },
+      ],
+    },
+  },
+  'svc-4': {
+    version: '1.3.2',
+    dependencies: [
+      { name: 'rabbitmq', type: 'queue', status: 'healthy' },
+      { name: 'smtp-relay', type: 'service', status: 'healthy' },
+      { name: 'firebase-fcm', type: 'service', status: 'healthy' },
+      { name: 'telegram-bot-api', type: 'service', status: 'healthy' },
+    ],
+    apiMetrics: {
+      period: '5m',
+      endpoints: [
+        { path: 'POST /api/notifications/send', total: 4500, status_2xx: 4480, status_4xx: 5, status_5xx: 15 },
+        { path: 'GET /api/notifications/:id/status', total: 1200, status_2xx: 1200, status_4xx: 0, status_5xx: 0 },
+        { path: 'POST /api/v2/notifications/batch', total: 230, status_2xx: 228, status_4xx: 1, status_5xx: 1 },
+        { path: 'GET /api/v2/notifications/templates', total: 90, status_2xx: 90, status_4xx: 0, status_5xx: 0 },
+      ],
+    },
+    needVerifyReason: '5XX ratio on POST /api/notifications/send marginal at boundary',
+  },
+  'svc-5': {
+    version: '2.0.5',
+    dependencies: [
+      { name: 'postgresql', type: 'database', status: 'healthy' },
+      { name: 's3', type: 'storage', status: 'healthy' },
+    ],
+    apiMetrics: {
+      period: '5m',
+      endpoints: [
+        { path: 'GET /api/inventory/:sku', total: 6700, status_2xx: 6700, status_4xx: 0, status_5xx: 0 },
+        { path: 'PUT /api/inventory/:sku/stock', total: 890, status_2xx: 890, status_4xx: 0, status_5xx: 0 },
+        { path: 'POST /api/inventory/bulk-update', total: 12, status_2xx: 12, status_4xx: 0, status_5xx: 0 },
+        { path: 'GET /api/inventory/low-stock', total: 340, status_2xx: 340, status_4xx: 0, status_5xx: 0 },
+        { path: 'GET /api/v2/inventory/warehouses/:id/stock', total: 1500, status_2xx: 1500, status_4xx: 0, status_5xx: 0 },
+      ],
+    },
+  },
+  'svc-6': {
+    version: '4.1.0',
+    dependencies: [
+      { name: 'elasticsearch', type: 'database', status: 'healthy' },
+      { name: 'redis', type: 'cache', status: 'healthy' },
+    ],
+    apiMetrics: {
+      period: '5m',
+      endpoints: [
+        { path: 'GET /api/search', total: 12000, status_2xx: 11950, status_4xx: 50, status_5xx: 0 },
+        { path: 'GET /api/search/suggest', total: 8500, status_2xx: 8500, status_4xx: 0, status_5xx: 0 },
+        { path: 'POST /api/search/reindex', total: 3, status_2xx: 3, status_4xx: 0, status_5xx: 0 },
+        { path: 'GET /api/v2/search/facets', total: 4300, status_2xx: 4295, status_4xx: 5, status_5xx: 0 },
+        { path: 'GET /api/v2/search/autocomplete', total: 15000, status_2xx: 14998, status_4xx: 2, status_5xx: 0 },
+      ],
+    },
+  },
+  'svc-7': {
+    version: '5.12.3',
+    dependencies: [
+      { name: 'api-gateway', type: 'service', status: 'healthy' },
+      { name: 'cdn', type: 'service', status: 'healthy' },
+    ],
+  },
+  'svc-8': {
+    version: '2.4.0',
+    dependencies: [
+      { name: 'api-gateway', type: 'service', status: 'healthy' },
+    ],
+    apiMetrics: {
+      period: '5m',
+      endpoints: [
+        { path: 'GET /api/admin/dashboard', total: 120, status_2xx: 120, status_4xx: 0, status_5xx: 0 },
+        { path: 'GET /api/admin/users', total: 85, status_2xx: 85, status_4xx: 0, status_5xx: 0 },
+        { path: 'POST /api/admin/config', total: 8, status_2xx: 8, status_4xx: 0, status_5xx: 0 },
+      ],
+    },
+  },
+  'svc-9': {
+    version: '3.0.1',
+    dependencies: [
+      { name: 'user-service', type: 'service', status: 'healthy' },
+      { name: 'order-service', type: 'service', status: 'healthy' },
+      { name: 'search-service', type: 'service', status: 'healthy' },
+      { name: 'redis', type: 'cache', status: 'healthy' },
+    ],
+    apiMetrics: {
+      period: '5m',
+      endpoints: [
+        { path: 'GET /api/v2/feed', total: 5000, status_2xx: 4950, status_4xx: 45, status_5xx: 5 },
+        { path: 'POST /api/v2/actions', total: 1200, status_2xx: 1190, status_4xx: 8, status_5xx: 2 },
+        { path: 'GET /api/v2/users/:id/profile', total: 3200, status_2xx: 3195, status_4xx: 5, status_5xx: 0 },
+        { path: 'GET /api/v2/orders/active', total: 2800, status_2xx: 2798, status_4xx: 2, status_5xx: 0 },
+        { path: 'POST /api/v2/cart/checkout', total: 680, status_2xx: 670, status_4xx: 5, status_5xx: 5 },
+        { path: 'GET /api/v2/recommendations', total: 4100, status_2xx: 4098, status_4xx: 2, status_5xx: 0 },
+        { path: 'PUT /api/v2/users/:id/settings', total: 340, status_2xx: 338, status_4xx: 2, status_5xx: 0 },
+      ],
+    },
+  },
+}
+
+// ─── Health check generator ──────────────────────────────────────────────────
+
 function generateChecks(serviceId: string, count: number, profile: ServiceStatus[], intervalMin: number): HealthCheck[] {
+  const cfg = serviceConfigs[serviceId]
   return Array.from({ length: count }, (_, i) => {
     const status = profile[Math.floor(Math.random() * profile.length)]
+    const isLatest = i === count - 1
+
+    // Clone dependencies and mutate for degraded/unhealthy states.
+    const deps = cfg?.dependencies.map((d) => ({ ...d })) ?? []
+    if (status === 'degraded' && deps.length > 0) {
+      const target = deps[deps.length - 1]
+      target.status = 'degraded'
+      if (!target.message) target.message = 'high latency'
+    }
+    if (status === 'unhealthy' && deps.length > 0) {
+      deps[0].status = 'unhealthy'
+      deps[0].message = 'connection refused'
+    }
+
     return {
       ID: id(),
       ServiceID: serviceId,
@@ -26,24 +212,14 @@ function generateChecks(serviceId: string, count: number, profile: ServiceStatus
       ReportedStatus: status,
       EffectiveStatus: status,
       NeedVerify: status === 'need_verify',
-      NeedVerifyReason: status === 'need_verify' ? '5XX ratio 12% on POST /api/orders exceeds 10% threshold' : '',
+      NeedVerifyReason: status === 'need_verify' ? (cfg?.needVerifyReason ?? '5XX ratio exceeds threshold') : '',
       RawResponse: {
-        service: 'mock',
-        version: '1.0.0',
+        service: serviceId,
+        version: cfg?.version ?? '1.0.0',
         status,
-        dependencies: [
-          { name: 'postgresql', type: 'database', status: 'healthy' },
-          { name: 'redis', type: 'cache', status: status === 'degraded' ? 'degraded' : 'healthy', message: status === 'degraded' ? 'high latency' : '' },
-        ],
-        ...(i === 0 ? {
-          api_metrics: {
-            period: '5m',
-            endpoints: [
-              { path: 'POST /api/orders', total: 1200, status_2xx: 1150, status_4xx: 40, status_5xx: 10 },
-              { path: 'GET /api/orders/:id', total: 3400, status_2xx: 3380, status_4xx: 20, status_5xx: 0 },
-            ],
-          },
-        } : {}),
+        dependencies: deps,
+        // Only include api_metrics on latest check (like real responses).
+        ...(isLatest && cfg?.apiMetrics ? { api_metrics: cfg.apiMetrics } : {}),
       },
       CheckedAt: ago((count - i) * intervalMin),
     }
@@ -201,4 +377,5 @@ export const mockIncidentUpdates: Record<string, IncidentUpdate[]> = {
 export const mockSubscriptions: NotificationSubscription[] = [
   { ID: 'sub-1', UserEmail: 'admin@example.com', ServiceID: 'svc-1', Channel: 'email', Config: {}, CreatedAt: ago(5000) },
   { ID: 'sub-2', UserEmail: 'admin@example.com', ServiceID: 'svc-2', Channel: 'google_chat', Config: {}, CreatedAt: ago(4000) },
+  { ID: 'sub-3', UserEmail: 'admin@example.com', ServiceID: 'svc-9', Channel: 'telegram', Config: {}, CreatedAt: ago(3000) },
 ]
